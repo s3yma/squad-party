@@ -63,8 +63,10 @@ export function playSound(type) {
 export function toggleSound() {
   soundEnabled = !soundEnabled;
   localStorage.setItem("squadparty_sound", soundEnabled ? "on" : "off");
-  const btn = document.getElementById("soundToggleBtn");
-  if (btn) btn.innerText = soundEnabled ? "🔊" : "🔇";
+  const onIcon = document.getElementById("soundOnIcon");
+  const offIcon = document.getElementById("soundOffIcon");
+  if (onIcon) onIcon.classList.toggle("hidden", !soundEnabled);
+  if (offIcon) offIcon.classList.toggle("hidden", soundEnabled);
 }
 
 export function copyInviteLink() {
@@ -98,9 +100,14 @@ function renderNavbar(showBackBtn) {
             <span id="connDot" class="w-2 h-2 rounded-full bg-amber-pop"></span>
             <span id="connText">Connecting...</span>
           </div>
-          <button type="button" id="soundToggleBtn" onclick="toggleSound()" title="Toggle Sound"
-            class="w-8 h-8 rounded-full bg-cream-low hover:bg-cream-mid border border-ink/15 flex items-center justify-center text-sm">
-            ${soundEnabled ? "🔊" : "🔇"}
+          <button type="button" id="soundToggleBtn" onclick="toggleSound()" aria-label="Toggle Sound"
+            class="w-10 h-10 rounded-full bg-white border-2 border-ink/20 flex items-center justify-center hover:bg-cream-mid transition">
+            <svg id="soundOnIcon" class="w-5 h-5 ${soundEnabled ? "" : "hidden"}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+            </svg>
+            <svg id="soundOffIcon" class="w-5 h-5 ${soundEnabled ? "hidden" : ""}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+            </svg>
           </button>
         </div>
       </div>
