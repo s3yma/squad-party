@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Outsider — SquadParty</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'cream': '#FFF9F0',
+            'cream-low': '#F9F3EA',
+            'cream-mid': '#F3EDE4',
+            'ink': '#1D1B16',
+            'ink-muted': '#5B403F',
+            'crimson': '#A30023',
+            'crimson-hover': '#C82337',
+            'crimson-soft': '#FFDAD9',
+            'amber-pop': '#FC9022',
+            'amber-ink': '#633300',
+            'teal-pop': '#005A53',
+            'teal-hover': '#0A746C',
+            'teal-soft': '#A0F7EC',
+          },
+          fontFamily: {
+            'headline': ['"Fredoka"', 'sans-serif'],
+            'body': ['"DM Sans"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-cream party-dots text-ink font-body antialiased min-h-screen flex flex-col">
+
+  <!-- Ortak Üst Menü (js/core.js doldurur) -->
+  <div id="appNavbar"></div>
+
+  <!-- Sadece The Outsider -->
+  <main id="outsiderApp" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+
+    <!-- OUTSIDER LOBBY VIEW -->
+    <div id="outsiderLobbyView" class="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div class="lg:col-span-5 flex flex-col gap-5">
+        <section class="rounded-3xl bg-amber-pop text-amber-ink p-5 pop-card flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center rounded-full bg-white text-ink px-3 py-0.5 text-[11px] font-bold border border-ink/20">
+              The Outsider
+            </span>
+            <span class="font-mono text-[11px] font-bold text-amber-ink/80">PAST TENSE</span>
+          </div>
+          <div>
+            <h1 class="font-headline text-2xl font-bold text-ink leading-tight">Find Who Doesn't Know the Place!</h1>
+            <p class="text-xs font-medium text-amber-ink/90 mt-1 leading-relaxed">
+              Innocents share 1 secret location. Ask Past Tense questions on voice chat to catch the Outsider.
+            </p>
+          </div>
+          <button type="button" onclick="copyInviteLink()" class="w-full mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+            <span class="copy-invite-label">Copy Invite Link</span>
+          </button>
+        </section>
+
+        <section class="flex-1 rounded-3xl bg-white p-5 pop-card flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline font-bold text-lg text-ink">Players in Room</h2>
+              <span id="outsiderPlayerCountBadge" class="rounded-full bg-cream-low text-teal-pop px-2.5 py-0.5 font-mono text-xs font-bold border border-ink/15">0 joined</span>
+            </div>
+            <ul id="outsiderPlayerList" class="flex flex-col gap-2"></ul>
+          </div>
+
+          <div class="flex flex-col gap-1.5 pt-2 border-t border-ink/10">
+            <div class="flex gap-2">
+              <input id="outsiderNameInput" type="text" maxlength="16" placeholder="Join with your name (e.g. Sam)"
+                class="flex-1 min-w-0 rounded-xl bg-cream-low text-ink px-3.5 py-2 text-sm font-bold border-2 border-ink/25 focus:border-ink focus:outline-none" />
+              <button type="button" onclick="joinOutsiderLobby()" class="rounded-xl bg-teal-pop hover:bg-teal-hover text-white px-5 py-2 text-sm font-bold pop-btn shrink-0">
+                Join
+              </button>
+            </div>
+            <p id="outsiderNameHint" class="text-[11px] font-medium text-ink-muted">Enter your name to join the room.</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="lg:col-span-7 rounded-3xl bg-white p-5 pop-card flex flex-col justify-between gap-5">
+        <div class="flex flex-col gap-5">
+          <div class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline font-bold text-lg text-ink">Discussion Time</h2>
+              <span id="outsiderBadgeTime" class="font-mono text-xs font-bold text-crimson">3 min · Default</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" onclick="setOutsiderSetting('roundTime', 240)" data-val="240" class="outsider-opt-time rounded-full py-2 text-xs font-bold border-2 transition">4 min</button>
+              <button type="button" onclick="setOutsiderSetting('roundTime', 300)" data-val="300" class="outsider-opt-time rounded-full py-2 text-xs font-bold border-2 transition">5 min</button>
+              <button type="button" onclick="setOutsiderSetting('roundTime', 360)" data-val="360" class="outsider-opt-time rounded-full py-2 text-xs font-bold border-2 transition">6 min</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline font-bold text-lg text-ink">Location Pack</h2>
+              <span id="outsiderBadgePack" class="font-mono text-xs font-bold text-teal-pop">Random Pack · 32 places</span>
+            </div>
+            <div id="outsiderPackSelector" class="flex flex-col gap-2.5"></div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="font-headline font-bold text-sm text-ink">Ready to play</div>
+            <div id="outsiderLobbySummary" class="text-xs font-medium text-ink-muted">0 players · 3 min · Random Pack</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="outsiderWaitHostMsg" class="hidden text-xs font-bold text-ink-muted">Waiting for Host to start...</span>
+            <button type="button" id="outsiderStartBtn" onclick="startOutsiderGame()" class="w-full sm:w-auto rounded-full bg-crimson hover:bg-crimson-hover text-white px-7 py-2.5 text-sm font-bold pop-btn">
+              Start Round →
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- OUTSIDER STAGE VIEW -->
+    <div id="outsiderStageView" class="hidden w-full flex flex-col gap-4">
+      <div id="outsiderTopRow" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div id="outsiderRoleCard" class="lg:col-span-7"></div>
+
+        <div class="lg:col-span-5 rounded-3xl bg-white p-4 pop-card flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div id="outsiderRoundCounter" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Round 1</div>
+              <div id="outsiderPhaseLabel" class="font-headline text-xl font-bold text-ink mt-0.5">Voice Discussion</div>
+            </div>
+            <div class="text-right">
+              <div id="outsiderTimer" class="font-mono text-3xl font-bold text-teal-pop leading-none">3:00</div>
+              <div class="text-[10px] font-bold text-ink-muted mt-0.5">TIME LEFT</div>
+            </div>
+          </div>
+
+          <div class="w-full h-2.5 bg-cream-mid rounded-full overflow-hidden border border-ink/15">
+            <div id="outsiderProgressBar" class="h-full bg-teal-pop transition-all duration-200" style="width: 100%"></div>
+          </div>
+
+          <div class="flex gap-2">
+            <button type="button" id="outsiderStartVoteBtn" onclick="openOutsiderVoting()" class="hidden w-full rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+              End Discussion & Open Vote
+            </button>
+            <button type="button" id="outsiderRevealBtn" onclick="revealOutsiderResults()" class="hidden w-full rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+              Reveal Results Now
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="outsiderQuestionsBox" class="hidden rounded-2xl bg-white px-4 py-3 pop-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 min-w-0">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted shrink-0">Past Tense Prompt</span>
+          <span id="outsiderCurrentQuestion" class="text-sm font-bold text-ink truncate">"Who did you go there with?"</span>
+        </div>
+        <button type="button" onclick="nextOutsiderQuestion()" class="rounded-full bg-amber-pop hover:bg-amber-pop/90 text-ink px-4 py-1.5 text-xs font-bold pop-btn shrink-0">
+          Random Question
+        </button>
+      </div>
+
+      <div id="outsiderMainGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div id="outsiderSuspectBox" class="hidden lg:col-span-7 rounded-3xl bg-white p-4 pop-card flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h3 class="font-headline text-base font-bold text-ink">Suspect Notes — Spot the Outsider</h3>
+              <span class="rounded-full bg-cream-mid text-ink-muted px-2 py-0.5 text-[10px] font-bold border border-ink/10">Private</span>
+            </div>
+            <span class="text-[11px] font-semibold text-ink-muted hidden sm:inline">Mark Sus or Safe on voice chat</span>
+          </div>
+          <div id="outsiderSuspectList" class="flex flex-col gap-2"></div>
+        </div>
+
+        <div id="outsiderLocationsBox" class="lg:col-span-5 rounded-3xl bg-white p-4 pop-card flex flex-col gap-3">
+          <div id="outsiderLocationsHeader" class="flex items-center justify-between gap-2"></div>
+          <div id="outsiderLocationsGrid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+
+      <div id="outsiderVotingBox" class="hidden rounded-3xl bg-white p-5 pop-card flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-headline text-lg font-bold text-ink">Who is the Outsider?</h3>
+          <span id="outsiderVoteProgress" class="text-xs font-bold text-ink-muted">0 / 0 voted</span>
+        </div>
+        <div id="outsiderVoteButtons" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+        <div id="outsiderGuessBox" class="hidden border-t-2 border-ink/10 pt-4 flex flex-col gap-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-crimson">Outsider Final Shot: Guess the Location!</div>
+          <div id="outsiderGuessButtons" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+      </div>
+
+      <div id="outsiderResultsBox" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div id="outsiderResultHero" class="lg:col-span-5"></div>
+
+        <div class="lg:col-span-7 flex flex-col gap-5">
+          <div class="rounded-3xl bg-white p-5 pop-card flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-headline text-lg font-bold text-ink">Vote Breakdown</h3>
+              <span id="outsiderResultVoteCount" class="font-mono text-xs font-bold text-ink-muted">0 / 0 voted</span>
+            </div>
+            <div id="outsiderVoteBreakdownGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <div class="rounded-3xl bg-white p-5 pop-card flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-headline text-lg font-bold text-ink">Leaderboard</h3>
+              <span id="outsiderResultAfterRound" class="rounded-full bg-cream-mid text-ink-muted px-2.5 py-0.5 text-[11px] font-bold border border-ink/10">After Round 1</span>
+            </div>
+            <div id="outsiderResultLeaderboard" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+            <div class="pt-1 flex flex-wrap gap-3">
+              <button type="button" id="outsiderResultResetBtn" onclick="resetOutsiderLobby()"
+                class="hidden flex-1 rounded-full bg-white text-ink py-2.5 text-sm font-bold pop-btn">
+                Lobby / Reset
+              </button>
+              <button type="button" id="outsiderNextRoundBtn" onclick="nextOutsiderRound()"
+                class="hidden flex-1 rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+                Next Round →
+              </button>
+              <div id="outsiderResultWaitMsg" class="hidden w-full text-center text-xs font-bold text-ink-muted py-1">
+                Waiting for Host to start the next round...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="outsiderBottomBar" class="rounded-2xl bg-white px-4 py-3 pop-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-col gap-1.5 flex-1 min-w-0">
+          <div class="font-headline font-bold text-[11px] uppercase tracking-wider text-ink-muted">Standings</div>
+          <ul id="outsiderLeaderboard" class="flex flex-wrap gap-2"></ul>
+        </div>
+        <button type="button" id="outsiderResetBtn" onclick="resetOutsiderLobby()" class="hidden rounded-full bg-white text-ink px-5 py-2 text-xs font-bold pop-btn shrink-0">
+          Lobby / Reset
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <script type="module">
+    import { initCore } from './js/core.js';
+    import * as Outsider from './js/games/outsider.js';
+
+    const deps = initCore({ showBackBtn: true });
+
+    Object.assign(window, {
+      joinOutsiderLobby: Outsider.joinOutsiderLobby,
+      kickOutsiderPlayer: Outsider.kickOutsiderPlayer,
+      setOutsiderSetting: Outsider.setOutsiderSetting,
+      startOutsiderGame: Outsider.startOutsiderGame,
+      openOutsiderVoting: Outsider.openOutsiderVoting,
+      castOutsiderVote: Outsider.castOutsiderVote,
+      submitOutsiderLocationGuess: Outsider.submitOutsiderLocationGuess,
+      revealOutsiderResults: Outsider.revealOutsiderResults,
+      nextOutsiderRound: Outsider.nextOutsiderRound,
+      resetOutsiderLobby: Outsider.resetOutsiderLobby,
+      nextOutsiderQuestion: Outsider.nextOutsiderQuestion,
+      setOutsiderLocationNote: Outsider.setOutsiderLocationNote,
+      setOutsiderPlayerNote: Outsider.setOutsiderPlayerNote
+    });
+
+    Outsider.initOutsiderGame(deps);
+  </script>
+</body>
+</html>

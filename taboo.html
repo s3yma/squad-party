@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TabooTable — SquadParty</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'cream': '#FFF9F0', 'cream-low': '#F9F3EA', 'cream-mid': '#F3EDE4',
+            'ink': '#1D1B16', 'ink-muted': '#5B403F',
+            'crimson': '#A30023', 'crimson-hover': '#C82337', 'crimson-soft': '#FFDAD9',
+            'amber-pop': '#FC9022', 'amber-ink': '#633300',
+            'teal-pop': '#005A53', 'teal-hover': '#0A746C', 'teal-soft': '#A0F7EC',
+          },
+          fontFamily: {
+            'headline': ['"Fredoka"', 'sans-serif'],
+            'body': ['"DM Sans"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-cream party-dots text-ink font-body antialiased min-h-screen flex flex-col">
+
+  <div id="appNavbar"></div>
+
+  <main id="tabooApp" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+
+    <!-- LOBBY VIEW -->
+    <div id="lobbyView" class="flex flex-col gap-6">
+      <section class="rounded-3xl bg-amber-pop text-amber-ink p-5 sm:p-6 pop-card flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-col gap-1 max-w-xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center rounded-full bg-white text-crimson px-3 py-0.5 text-xs font-bold border border-ink/20">TabooTable</span>
+            <h1 class="font-headline text-2xl sm:text-3xl font-bold text-ink">Gather the Squad, Play Taboo!</h1>
+          </div>
+          <p class="text-sm font-medium text-amber-ink/90">
+            No room codes, no sign-ups. Share the link with your friends so everyone joins the same table.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="toggleRules()" class="rounded-full bg-white text-ink px-4 py-2.5 text-sm font-bold pop-btn">Rules</button>
+          <button type="button" onclick="copyInviteLink()" class="inline-flex items-center justify-center gap-2 rounded-full bg-crimson hover:bg-crimson-hover text-white px-5 py-2.5 text-sm font-bold pop-btn">
+            <span class="copy-invite-label">Copy Invite Link</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-2xl bg-white p-4 pop-card flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="font-headline font-bold text-base">Round Time</div>
+            <span id="badgeTime" class="font-mono text-xs font-bold text-crimson">60s</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" onclick="setSetting('roundTime', 45)" data-val="45" class="opt-time rounded-full py-1.5 text-xs font-bold border-2 transition">45s</button>
+            <button type="button" onclick="setSetting('roundTime', 60)" data-val="60" class="opt-time rounded-full py-1.5 text-xs font-bold border-2 transition">60s</button>
+            <button type="button" onclick="setSetting('roundTime', 90)" data-val="90" class="opt-time rounded-full py-1.5 text-xs font-bold border-2 transition">90s</button>
+            <button type="button" onclick="setSetting('roundTime', 120)" data-val="120" class="opt-time rounded-full py-1.5 text-xs font-bold border-2 transition">120s</button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white p-4 pop-card flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="font-headline font-bold text-base">Pass Limit</div>
+            <span id="badgePass" class="font-mono text-xs font-bold text-teal-pop">3 Passes</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" onclick="setSetting('passLimit', 0)" data-val="0" class="opt-pass rounded-full py-1.5 text-xs font-bold border-2 transition">0</button>
+            <button type="button" onclick="setSetting('passLimit', 3)" data-val="3" class="opt-pass rounded-full py-1.5 text-xs font-bold border-2 transition">3</button>
+            <button type="button" onclick="setSetting('passLimit', 5)" data-val="5" class="opt-pass rounded-full py-1.5 text-xs font-bold border-2 transition">5</button>
+            <button type="button" onclick="setSetting('passLimit', 99)" data-val="99" class="opt-pass rounded-full py-1.5 text-xs font-bold border-2 transition">∞</button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white p-4 pop-card flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="font-headline font-bold text-base">Target Score</div>
+            <span id="badgeTarget" class="font-mono text-xs font-bold text-amber-ink">40 pts</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="setSetting('targetScore', 25)" data-val="25" class="opt-target rounded-full py-1.5 text-xs font-bold border-2 transition">25</button>
+            <button type="button" onclick="setSetting('targetScore', 40)" data-val="40" class="opt-target rounded-full py-1.5 text-xs font-bold border-2 transition">40</button>
+            <button type="button" onclick="setSetting('targetScore', 60)" data-val="60" class="opt-target rounded-full py-1.5 text-xs font-bold border-2 transition">60</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="rounded-2xl bg-white p-4 sm:p-5 pop-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <label for="playerNameInput" class="block font-headline font-bold text-base text-ink">1. Enter Your Name</label>
+          <p id="nameHint" class="text-xs font-medium text-ink-muted">Type your name first, then pick a team below.</p>
+        </div>
+        <div class="w-full sm:w-72">
+          <input id="playerNameInput" type="text" maxlength="16" placeholder="e.g. Alex"
+            oninput="clearNameError()"
+            class="w-full rounded-xl bg-cream-low text-ink px-4 py-2.5 text-sm font-bold border-2 border-ink focus:outline-none focus:ring-2 focus:ring-crimson" />
+        </div>
+      </section>
+
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+        <article class="rounded-3xl bg-white overflow-hidden pop-card flex flex-col justify-between">
+          <div>
+            <div class="bg-crimson text-white px-5 py-3.5 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <input id="teamNameInputA" type="text" maxlength="18" value="Fire Squad"
+                  oninput="renameTeam('A', this.value)" onblur="finalizeTeamName('A', this)"
+                  aria-label="Edit Team A Name"
+                  class="bg-transparent border-b border-dashed border-white/50 focus:border-white focus:outline-none font-headline text-xl font-bold text-white w-full max-w-[200px] placeholder-white/60" />
+              </div>
+              <span id="countA" class="rounded-full bg-white text-crimson px-3 py-0.5 text-xs font-bold shrink-0">0 Players</span>
+            </div>
+            <ul id="listA" class="p-4 flex flex-col gap-2 min-h-[140px]"></ul>
+          </div>
+          <div class="px-4 pb-4">
+            <button type="button" id="joinABtn" onclick="joinTeam('A')" disabled
+              class="w-full rounded-full bg-crimson-soft text-crimson hover:bg-crimson hover:text-white py-2.5 text-sm font-bold border-2 border-ink/20 transition disabled:opacity-40">
+              Join Fire Squad
+            </button>
+          </div>
+        </article>
+
+        <article class="rounded-3xl bg-white overflow-hidden pop-card flex flex-col justify-between">
+          <div>
+            <div class="bg-teal-pop text-white px-5 py-3.5 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <input id="teamNameInputB" type="text" maxlength="18" value="Mint Squad"
+                  oninput="renameTeam('B', this.value)" onblur="finalizeTeamName('B', this)"
+                  aria-label="Edit Team B Name"
+                  class="bg-transparent border-b border-dashed border-white/50 focus:border-white focus:outline-none font-headline text-xl font-bold text-white w-full max-w-[200px] placeholder-white/60" />
+              </div>
+              <span id="countB" class="rounded-full bg-white text-teal-pop px-3 py-0.5 text-xs font-bold shrink-0">0 Players</span>
+            </div>
+            <ul id="listB" class="p-4 flex flex-col gap-2 min-h-[140px]"></ul>
+          </div>
+          <div class="px-4 pb-4">
+            <button type="button" id="joinBBtn" onclick="joinTeam('B')" disabled
+              class="w-full rounded-full bg-teal-pop text-white hover:bg-teal-hover py-2.5 text-sm font-bold border-2 border-ink/20 transition disabled:opacity-40">
+              Join Mint Squad
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <section class="rounded-3xl bg-white px-5 py-4 pop-card flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="text-sm font-semibold text-ink">
+          <span id="lobbySummaryText">Waiting for players to pick teams...</span>
+        </div>
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <button type="button" id="shuffleBtn" onclick="shuffleTeams()" class="flex-1 sm:flex-none rounded-full bg-amber-pop text-ink px-5 py-2.5 text-sm font-bold pop-btn">Shuffle</button>
+          <button type="button" id="startGameBtn" onclick="startRound()" class="flex-1 sm:flex-none rounded-full bg-crimson hover:bg-crimson-hover text-white px-6 py-2.5 text-sm font-bold pop-btn">Start Game</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ACTIVE GAME VIEW -->
+    <div id="gameView" class="hidden max-w-2xl mx-auto w-full flex flex-col gap-5">
+      <div class="grid grid-cols-2 gap-4">
+        <div id="scoreBoxA" class="rounded-2xl bg-white p-3.5 pop-card text-center transition">
+          <div class="text-xs font-bold uppercase tracking-wider text-crimson truncate" id="scoreNameA">Fire Squad</div>
+          <div id="scoreA" class="font-mono text-3xl font-bold mt-1">0</div>
+        </div>
+        <div id="scoreBoxB" class="rounded-2xl bg-white p-3.5 pop-card text-center transition">
+          <div class="text-xs font-bold uppercase tracking-wider text-teal-pop truncate" id="scoreNameB">Mint Squad</div>
+          <div id="scoreB" class="font-mono text-3xl font-bold mt-1">0</div>
+        </div>
+      </div>
+
+      <div id="turnBannerBox" class="rounded-2xl bg-white p-4 pop-card flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div id="turnSubLabel" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Now Describing</div>
+            <div id="describerBigName" class="font-headline text-2xl sm:text-3xl font-bold leading-tight truncate text-ink">-</div>
+            <div id="turnTeamBadge" class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-crimson text-white">Fire Squad</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div id="timerDisplay" class="font-mono text-4xl font-bold text-crimson leading-none">60</div>
+            <div id="passLabel" class="inline-block mt-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-cream-mid border border-ink/15">Pass: 3</div>
+          </div>
+        </div>
+        <div class="w-full h-3 bg-cream-mid rounded-full overflow-hidden border border-ink/15">
+          <div id="progressBar" class="h-full bg-teal-pop transition-all duration-300" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <div id="roleBanner" class="hidden text-center py-2 px-4 rounded-full font-headline font-bold text-sm uppercase tracking-wider border-2 border-ink"></div>
+
+      <div id="cardContainer" class="rounded-3xl bg-white overflow-hidden pop-card transition">
+        <div id="cardHeader" class="bg-crimson text-white py-5 px-6 text-center border-b-2 border-ink">
+          <div id="diffBadge" class="hidden inline-block mb-2 px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border border-ink/25"></div>
+          <div id="mainWord" class="font-headline text-3xl sm:text-4xl font-bold tracking-wide uppercase">READY?</div>
+        </div>
+        <ul id="tabooWords" class="p-6 flex flex-col gap-3 text-center font-body text-lg font-bold text-ink">
+          <li>Waiting for round to start...</li>
+        </ul>
+      </div>
+
+      <div id="describerControls" class="hidden grid grid-cols-3 gap-3">
+        <button type="button" onclick="handleAction('correct')" class="rounded-2xl bg-teal-pop hover:bg-teal-hover text-white py-3.5 font-headline font-bold text-base pop-btn">
+          <span id="correctBtnLabel">Correct +1</span>
+        </button>
+        <button type="button" id="passBtn" onclick="handleAction('pass')" class="rounded-2xl bg-amber-pop text-ink py-3.5 font-headline font-bold text-base pop-btn">Pass</button>
+        <button type="button" onclick="handleAction('taboo')" class="rounded-2xl bg-crimson hover:bg-crimson-hover text-white py-3.5 font-headline font-bold text-base pop-btn">Taboo -1</button>
+      </div>
+
+      <div id="watcherControls" class="hidden">
+        <button type="button" onclick="handleAction('taboo')" class="w-full rounded-2xl bg-crimson hover:bg-crimson-hover text-white py-4 font-headline font-bold text-xl pop-btn">
+          TABOO! (-1)
+        </button>
+      </div>
+
+      <div id="roundLogBox" class="hidden rounded-2xl bg-white p-4 pop-card">
+        <div class="font-headline font-bold text-sm uppercase text-ink-muted mb-2">Last Round Summary</div>
+        <ul id="roundLogList" class="flex flex-col gap-1.5 text-sm font-semibold max-h-44 overflow-y-auto"></ul>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" id="nextRoundBtn" onclick="startRound()" class="hidden flex-1 rounded-full bg-crimson hover:bg-crimson-hover text-white py-3 font-headline font-bold text-base pop-btn">Start Next Round</button>
+        <button type="button" id="pauseBtn" onclick="togglePause()" class="hidden flex-1 rounded-full bg-amber-pop text-ink py-2.5 font-bold text-sm pop-btn">Pause</button>
+        <button type="button" id="backToLobbyBtn" onclick="returnToLobby()" class="hidden rounded-full bg-white text-ink px-5 py-2.5 font-bold text-sm pop-btn">Lobby / Reset</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div id="rosterCardA" class="rounded-2xl bg-white overflow-hidden pop-card">
+          <div class="bg-crimson text-white px-4 py-2 text-xs font-bold uppercase tracking-wider flex justify-between items-center">
+            <span id="rosterTitleA" class="truncate">Fire Squad</span>
+            <span id="rosterCountA" class="opacity-85">0</span>
+          </div>
+          <ul id="rosterListA" class="p-3 flex flex-col gap-1.5 text-sm"></ul>
+        </div>
+        <div id="rosterCardB" class="rounded-2xl bg-white overflow-hidden pop-card">
+          <div class="bg-teal-pop text-white px-4 py-2 text-xs font-bold uppercase tracking-wider flex justify-between items-center">
+            <span id="rosterTitleB" class="truncate">Mint Squad</span>
+            <span id="rosterCountB" class="opacity-85">0</span>
+          </div>
+          <ul id="rosterListB" class="p-3 flex flex-col gap-1.5 text-sm"></ul>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- RULES MODAL -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white p-6 pop-card flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-headline text-2xl font-bold">How to Play</h3>
+        <button type="button" onclick="toggleRules()" class="w-9 h-9 rounded-full bg-cream-mid flex items-center justify-center hover:bg-crimson-soft font-bold">✕</button>
+      </div>
+      <ul class="flex flex-col gap-2.5 text-sm font-medium text-ink-muted">
+        <li><b>1. Describe:</b> Describe the top word in English without saying any of the 5 forbidden words below it.</li>
+        <li><b>2. Points by Difficulty:</b> Easy = <b>+1 pt</b> · Medium = <b>+2 pts</b> · Hard = <b>+3 pts</b>.</li>
+        <li><b>3. Watch:</b> The opposing team hits <b>TABOO! (-1)</b> if a forbidden word is spoken. Guessed words never repeat.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- MID-GAME REJOIN OVERLAY -->
+  <div id="rejoinOverlay" class="hidden fixed inset-0 z-40 bg-ink/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white p-6 pop-card flex flex-col gap-4">
+      <div>
+        <h3 class="font-headline text-2xl font-bold text-ink">Game in Progress</h3>
+        <p class="text-sm font-medium text-ink-muted mt-1">Reclaim your seat or join a team to continue.</p>
+      </div>
+      <div id="inactiveSeatsBox" class="hidden flex flex-col gap-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-ink-muted">Disconnected Players</div>
+        <div id="inactiveSeatsList" class="flex flex-col gap-2"></div>
+      </div>
+      <div class="border-t border-ink/15 pt-4 flex flex-col gap-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-ink-muted">Join as New Player</div>
+        <input id="lateNameInput" type="text" maxlength="16" placeholder="Your Name..."
+          class="w-full rounded-xl bg-cream-low text-ink px-4 py-2.5 text-sm font-bold border-2 border-ink focus:outline-none focus:ring-2 focus:ring-crimson" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="lateJoinABtn" onclick="lateJoinTeam('A')" class="rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">Join Team A</button>
+          <button type="button" id="lateJoinBBtn" onclick="lateJoinTeam('B')" class="rounded-full bg-teal-pop hover:bg-teal-hover text-white py-2.5 text-sm font-bold pop-btn">Join Team B</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initCore } from './js/core.js';
+    import * as Taboo from './js/games/taboo.js';
+
+    const deps = initCore({ showBackBtn: true });
+    Object.assign(window, Taboo);
+    window.toggleRules = () => document.getElementById("rulesModal").classList.toggle("hidden");
+
+    const initFn = Taboo.initTabooGame || Taboo.initTaboo;
+    if (initFn) initFn(deps);
+  </script>
+</body>
+</html>

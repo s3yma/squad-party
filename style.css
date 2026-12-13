@@ -1,0 +1,52 @@
+/* style.css */
+.party-dots {
+  background-image:
+    radial-gradient(rgba(163, 0, 35, 0.08) 2px, transparent 2px),
+    radial-gradient(rgba(252, 144, 34, 0.14) 2px, transparent 2px);
+  background-size: 36px 36px;
+  background-position: 0 0, 18px 18px;
+}
+
+.pop-card {
+  border: 2px solid #1D1B16;
+  box-shadow: 0 6px 0 #1D1B16;
+}
+
+.pop-btn {
+  border: 2px solid #1D1B16;
+  box-shadow: 0 4px 0 #1D1B16;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+}
+
+.pop-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #1D1B16;
+}
+
+.pop-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.flash-correct { outline: 5px solid #005A53; }
+.flash-taboo   { outline: 5px solid #A30023; }
+.flash-pass    { outline: 5px solid #FC9022; }
+
+/* Pitch Battle Sprite Görselleri */
+.sprite-persona {
+  background-image: url('assets/pitch/personas-sheet.jpeg');
+  background-size: 200% 400%; /* 2 sütun x 4 satır */
+  background-repeat: no-repeat;
+}
+
+.sprite-product-1 {
+  background-image: url('assets/pitch/products-1.jpeg');
+  background-size: 400% 300%; /* 4 sütun x 3 satır */
+  background-repeat: no-repeat;
+}
+
+.sprite-product-2 {
+  background-image: url('assets/pitch/products-2.jpeg');
+  background-size: 300% 400%; /* 3 sütun x 4 satır */
+  background-repeat: no-repeat;
+}

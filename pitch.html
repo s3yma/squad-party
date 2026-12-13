@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pitch Battle — SquadParty</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'cream': '#FFF9F0', 'cream-low': '#F9F3EA', 'cream-mid': '#F3EDE4',
+            'ink': '#1D1B16', 'ink-muted': '#5B403F',
+            'crimson': '#A30023', 'crimson-hover': '#C82337', 'crimson-soft': '#FFDAD9',
+            'amber-pop': '#FC9022', 'amber-ink': '#633300',
+            'teal-pop': '#005A53', 'teal-hover': '#0A746C', 'teal-soft': '#A0F7EC',
+          },
+          fontFamily: {
+            'headline': ['"Fredoka"', 'sans-serif'],
+            'body': ['"DM Sans"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-cream party-dots text-ink font-body antialiased min-h-screen flex flex-col">
+
+  <div id="appNavbar"></div>
+
+  <main id="pitchApp" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+
+    <!-- PITCH LOBBY VIEW -->
+    <div id="pitchLobbyView" class="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div class="lg:col-span-5 flex flex-col gap-5">
+        <section class="rounded-3xl bg-amber-pop text-amber-ink p-5 pop-card flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center rounded-full bg-white text-ink px-3 py-0.5 text-[11px] font-bold border border-ink/20">
+              Pitch Battle · Shark Tank
+            </span>
+            <span class="font-mono text-[11px] font-bold text-amber-ink/80">PERSUASION</span>
+          </div>
+          <div>
+            <h1 class="font-headline text-2xl font-bold text-ink leading-tight">Sell Useless Products to Picky Investors!</h1>
+            <p class="text-xs font-medium text-amber-ink/90 mt-1 leading-relaxed">
+              Pitch absurd inventions on voice chat. Investors hold secret randomized checklists—hit their triggers to raise the most cash.
+            </p>
+          </div>
+          <button type="button" onclick="copyInviteLink()" class="w-full mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+            <span class="copy-invite-label">Copy Invite Link</span>
+          </button>
+        </section>
+
+        <section class="flex-1 rounded-3xl bg-white p-5 pop-card flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline font-bold text-lg text-ink">Players at the Table</h2>
+              <span id="pitchPlayerCountBadge" class="rounded-full bg-cream-low text-teal-pop px-2.5 py-0.5 font-mono text-xs font-bold border border-ink/15">0 joined</span>
+            </div>
+            <ul id="pitchPlayerList" class="flex flex-col gap-2"></ul>
+          </div>
+
+          <div class="flex flex-col gap-1.5 pt-2 border-t border-ink/10">
+            <div class="flex gap-2">
+              <input id="pitchNameInput" type="text" maxlength="16" placeholder="Join with your name (e.g. Sam)"
+                class="flex-1 min-w-0 rounded-xl bg-cream-low text-ink px-3.5 py-2 text-sm font-bold border-2 border-ink/25 focus:border-ink focus:outline-none" />
+              <button type="button" onclick="joinPitchLobby()" class="rounded-xl bg-teal-pop hover:bg-teal-hover text-white px-5 py-2 text-sm font-bold pop-btn shrink-0">
+                Join
+              </button>
+            </div>
+            <p id="pitchNameHint" class="text-[11px] font-medium text-ink-muted">Enter your name to join the pitch room.</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="lg:col-span-7 rounded-3xl bg-white p-5 pop-card flex flex-col justify-between gap-5">
+        <div class="flex flex-col gap-5">
+          <div class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline font-bold text-lg text-ink">Pitch Time</h2>
+              <span id="pitchBadgeTime" class="font-mono text-xs font-bold text-crimson">2 min · Default</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" onclick="setPitchSetting('roundTime', 60)" data-val="60" class="pitch-opt-time rounded-full py-2 text-xs font-bold border-2 transition">1 min</button>
+              <button type="button" onclick="setPitchSetting('roundTime', 120)" data-val="120" class="pitch-opt-time rounded-full py-2 text-xs font-bold border-2 transition">2 min</button>
+              <button type="button" onclick="setPitchSetting('roundTime', 180)" data-val="180" class="pitch-opt-time rounded-full py-2 text-xs font-bold border-2 transition">3 min</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline font-bold text-lg text-ink">Investor Starting Budget</h2>
+              <span id="pitchBadgeBudget" class="font-mono text-xs font-bold text-teal-pop">$300</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" onclick="setPitchSetting('startBudget', 200)" data-val="200" class="pitch-opt-budget rounded-full py-2 text-xs font-bold border-2 transition">$200</button>
+              <button type="button" onclick="setPitchSetting('startBudget', 300)" data-val="300" class="pitch-opt-budget rounded-full py-2 text-xs font-bold border-2 transition">$300</button>
+              <button type="button" onclick="setPitchSetting('startBudget', 500)" data-val="500" class="pitch-opt-budget rounded-full py-2 text-xs font-bold border-2 transition">$500</button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-cream-low border border-ink/10 p-4 flex flex-col gap-1.5 text-xs text-ink-muted">
+            <div class="font-headline font-bold text-sm text-ink">How Scoring Works</div>
+            <p>• Each investor gets a random persona with <b>3 shuffled secret criteria</b> (+$25 each).</p>
+            <p>• Investors can add a <b>bonus bid</b> if they love your pitch, then lock their offer.</p>
+            <p>• Everyone pitches once. Highest total cash raised wins!</p>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="font-headline font-bold text-sm text-ink">Ready to pitch</div>
+            <div id="pitchLobbySummary" class="text-xs font-medium text-ink-muted">0 players · 2 min · $300 budget</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="pitchWaitHostMsg" class="hidden text-xs font-bold text-ink-muted">Waiting for Host to start...</span>
+            <button type="button" id="pitchStartBtn" onclick="startPitchGame()" class="w-full sm:w-auto rounded-full bg-crimson hover:bg-crimson-hover text-white px-7 py-2.5 text-sm font-bold pop-btn">
+              Start Pitch Battle →
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- PITCH STAGE VIEW -->
+    <div id="pitchStageView" class="hidden w-full flex flex-col gap-4">
+      <div id="pitchTopRow" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div class="lg:col-span-7 rounded-3xl bg-teal-pop text-white p-5 pop-card flex items-center gap-4">
+          <div class="w-24 h-24 rounded-2xl bg-white border-2 border-ink p-1.5 shrink-0 overflow-hidden shadow-sm">
+            <img id="pitchProductImg" src="" alt="Product" class="w-full h-full object-contain" />
+          </div>
+          <div class="flex flex-col gap-1.5 min-w-0">
+            <span id="pitchProductBadge" class="self-start px-3 py-0.5 rounded-full text-[11px] font-bold uppercase bg-amber-pop text-ink border border-ink/20">
+              Product to Sell
+            </span>
+            <h2 id="pitchProductName" class="font-headline text-2xl sm:text-3xl font-bold leading-tight truncate">Product</h2>
+            <p id="pitchProductHook" class="text-xs sm:text-sm text-white/90 italic line-clamp-2">"Hook"</p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 rounded-3xl bg-white p-4 pop-card flex flex-col justify-between gap-2.5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap pt-0.5">
+              <span id="pitchTurnCounter" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">TURN 1 / 2</span>
+              <span id="pitchPhaseLabel" class="px-2 py-0.5 rounded-full bg-cream-mid text-ink text-[10px] font-bold uppercase border border-ink/15">Live Pitch</span>
+            </div>
+            <div class="text-right shrink-0">
+              <div id="pitchTimer" class="font-mono text-3xl font-bold text-teal-pop leading-none">02:00</div>
+              <div class="text-[10px] font-bold text-ink-muted mt-0.5">TIME LEFT</div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-amber-pop border-2 border-ink px-3.5 py-2 flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-crimson text-white flex items-center justify-center font-headline text-xs font-bold shrink-0">MIC</div>
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-amber-ink/80 leading-none">Now Pitching</div>
+              <div id="pitcherHeadline" class="font-headline text-lg font-bold text-ink leading-tight truncate mt-0.5">-</div>
+            </div>
+          </div>
+
+          <div class="w-full h-2 bg-cream-mid rounded-full overflow-hidden border border-ink/15">
+            <div id="pitchProgressBar" class="h-full bg-teal-pop transition-all duration-200" style="width: 100%"></div>
+          </div>
+
+          <div id="pitchHostActionWrap" class="hidden flex gap-2">
+            <button type="button" id="openInvestBtn" onclick="openInvestingPhase()" class="hidden w-full rounded-full bg-crimson hover:bg-crimson-hover text-white py-2 text-xs font-bold pop-btn">
+              End Pitch & Lock Offers
+            </button>
+            <button type="button" id="forceCloseInvestBtn" onclick="forceCloseInvestments()" class="hidden w-full rounded-full bg-amber-pop text-ink py-2 text-xs font-bold pop-btn">
+              Force Close Offers Now
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PITCHER VIEW -->
+      <div id="pitcherRoleBox" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div class="lg:col-span-7 rounded-3xl bg-white p-5 pop-card flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-headline text-base font-bold text-ink">Investors at the Table</h3>
+              <p class="text-[11px] font-medium text-ink-muted">Tailor your pitch to their persona—their 3 triggers stay secret.</p>
+            </div>
+            <span id="pitchLockStatus" class="rounded-full bg-cream-low text-ink-muted px-3 py-1 font-mono text-xs font-bold border border-ink/15 shrink-0">0 / 0 locked</span>
+          </div>
+          <ul id="publicInvestorsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1"></ul>
+        </div>
+
+        <div class="lg:col-span-5 rounded-3xl bg-white p-5 pop-card flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-headline text-base font-bold text-ink">Pitching Phrases</h3>
+            <span class="text-[11px] font-semibold text-ink-muted">Voice prompts</span>
+          </div>
+          <ul id="pitcherPhrasesList" class="flex flex-col gap-2 flex-1 justify-between"></ul>
+        </div>
+      </div>
+
+      <!-- INVESTOR VIEW -->
+      <div id="investorRoleBox" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div class="lg:col-span-7 rounded-3xl bg-white p-5 pop-card flex flex-col gap-4">
+          <div class="rounded-2xl bg-cream-low border border-ink/15 p-3.5 flex items-center gap-3.5">
+            <div class="w-16 h-16 rounded-2xl bg-white border-2 border-ink p-1 shrink-0 overflow-hidden">
+              <img id="myPersonaAvatar" src="" alt="Persona" class="w-full h-full object-contain" />
+            </div>
+            <div class="min-w-0">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-crimson">Your Secret Persona</span>
+              <h3 id="myPersonaTitle" class="font-headline text-lg font-bold text-ink leading-tight truncate">Investor</h3>
+              <p id="myPersonaTrait" class="text-xs text-ink-muted mt-0.5">Hint</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2.5 flex-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Secret Checklist (3 Random Triggers)</span>
+              <span class="text-[11px] font-semibold text-teal-pop">Tick as they pitch</span>
+            </div>
+            <div id="myChecklistContainer" class="flex flex-col gap-2"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <div class="rounded-3xl bg-white p-4 pop-card flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Bonus Bid</span>
+              <span class="text-xs font-bold text-ink-muted">Cash left: <b id="myAvailableBudget" class="font-mono text-teal-pop">$300</b></span>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" onclick="setPitchBonus(0)" data-val="0" class="pitch-bonus-btn rounded-full py-1.5 text-xs font-bold border-2 transition">+$0</button>
+              <button type="button" onclick="setPitchBonus(25)" data-val="25" class="pitch-bonus-btn rounded-full py-1.5 text-xs font-bold border-2 transition">+$25</button>
+              <button type="button" onclick="setPitchBonus(50)" data-val="50" class="pitch-bonus-btn rounded-full py-1.5 text-xs font-bold border-2 transition">+$50</button>
+              <button type="button" onclick="setPitchBonus(75)" data-val="75" class="pitch-bonus-btn rounded-full py-1.5 text-xs font-bold border-2 transition">+$75</button>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-ink/10">
+              <span class="text-xs font-bold text-ink-muted">Total Offer:</span>
+              <span id="myBidLabel" class="font-mono text-xl font-bold text-ink">$0</span>
+            </div>
+            <button type="button" id="lockBidBtn" onclick="lockMyInvestment()" class="w-full rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+              Lock Investment ($0)
+            </button>
+          </div>
+
+          <div class="rounded-3xl bg-white p-4 pop-card flex flex-col gap-2 flex-1">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Investor Questions</div>
+            <ul id="investorPhrasesList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROUND OVER -->
+      <div id="pitchRoundOverView" class="hidden w-full flex flex-col gap-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div id="pitchRoundHero" class="lg:col-span-7"></div>
+          <div id="pitchRoundNextBox" class="lg:col-span-5"></div>
+        </div>
+
+        <div class="rounded-3xl bg-white p-5 pop-card flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-headline text-base font-bold text-ink">Investor Offers Breakdown</h3>
+              <p id="pitchRoundBreakdownSub" class="text-[11px] font-medium text-ink-muted">How much each investor backed this pitch</p>
+            </div>
+            <span id="pitchRoundLockedBadge" class="rounded-full bg-cream-low text-teal-pop px-3 py-1 font-mono text-xs font-bold border border-ink/15">0 / 0 Offers Locked</span>
+          </div>
+          <ul id="pitchSummaryList" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></ul>
+        </div>
+
+        <div class="rounded-3xl bg-white p-4 pop-card flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-headline font-bold text-sm text-ink">Boardroom Standings</div>
+            <span id="pitchRoundRemainingMeta" class="text-[11px] font-semibold text-ink-muted"></span>
+          </div>
+          <ul id="pitchRoundStandings" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></ul>
+        </div>
+      </div>
+
+      <!-- GAME OVER -->
+      <div id="pitchGameOverView" class="hidden w-full flex flex-col gap-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div id="pitchGameOverHero" class="lg:col-span-7"></div>
+          <div id="pitchGameOverStats" class="lg:col-span-5"></div>
+        </div>
+
+        <div class="rounded-3xl bg-white p-5 pop-card flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-headline text-base font-bold text-ink">Final Standings</h3>
+            <span id="pitchFinalSubtitle" class="text-[11px] font-semibold text-ink-muted">Ranked by total investment raised</span>
+          </div>
+          <ul id="pitchFinalStandings" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></ul>
+        </div>
+      </div>
+
+      <!-- BOTTOM STANDINGS -->
+      <div id="pitchBottomBar" class="rounded-3xl bg-white p-4 pop-card flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-headline font-bold text-sm text-ink">Standings</div>
+          <div class="flex items-center gap-3">
+            <span id="pitchStandingsMeta" class="text-[11px] font-semibold text-ink-muted"></span>
+            <button type="button" id="pitchResetBtn" onclick="resetPitchLobby()" class="hidden rounded-full bg-white text-ink px-4 py-1.5 text-xs font-bold pop-btn shrink-0">
+              Lobby / Reset
+            </button>
+          </div>
+        </div>
+        <ul id="pitchLeaderboard" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></ul>
+      </div>
+    </div>
+
+  </main>
+
+  <script type="module">
+    import { initCore } from './js/core.js';
+    import * as Pitch from './js/games/pitch-battle.js';
+
+    const deps = initCore({ showBackBtn: true });
+    Object.assign(window, Pitch);
+    Pitch.initPitchGame(deps);
+  </script>
+</body>
+</html>

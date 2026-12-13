@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SquadParty — English Party Games</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'cream': '#FFF9F0', 'cream-low': '#F9F3EA', 'cream-mid': '#F3EDE4',
+            'ink': '#1D1B16', 'ink-muted': '#5B403F',
+            'crimson': '#A30023', 'crimson-hover': '#C82337', 'crimson-soft': '#FFDAD9',
+            'amber-pop': '#FC9022', 'amber-ink': '#633300',
+            'teal-pop': '#005A53', 'teal-hover': '#0A746C', 'teal-soft': '#A0F7EC',
+          },
+          fontFamily: {
+            'headline': ['"Fredoka"', 'sans-serif'],
+            'body': ['"DM Sans"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-cream party-dots text-ink font-body antialiased min-h-screen flex flex-col">
+
+  <div id="appNavbar"></div>
+
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+    <section class="rounded-3xl bg-amber-pop text-amber-ink p-6 sm:p-8 pop-card flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex flex-col gap-1.5 max-w-2xl">
+        <span class="self-start inline-flex items-center rounded-full bg-white text-crimson px-3 py-0.5 text-xs font-bold border border-ink/20">
+          Voice Chat Companion
+        </span>
+        <h1 class="font-headline text-3xl sm:text-4xl font-bold text-ink">Pick a Game & Speak English!</h1>
+        <p class="text-sm sm:text-base font-medium text-amber-ink/90">
+          Hop on Discord with your friends, pick a mode below, and practice speaking through fast-paced party games.
+        </p>
+      </div>
+      <button type="button" onclick="copyInviteLink()" class="inline-flex items-center justify-center gap-2 rounded-full bg-crimson hover:bg-crimson-hover text-white px-5 py-3 text-sm font-bold pop-btn shrink-0">
+        <span class="copy-invite-label">Copy Table Link</span>
+      </button>
+    </section>
+
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- TABOO -->
+      <a href="taboo.html" class="rounded-3xl bg-white p-6 pop-card flex flex-col justify-between gap-5 hover:-translate-y-1 transition group">
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="rounded-full bg-teal-soft text-teal-pop px-3 py-1 text-xs font-bold border border-ink/15">PLAYABLE NOW</span>
+            <span class="font-mono text-xs font-bold text-ink-muted">600 Cards</span>
+          </div>
+          <h2 class="font-headline text-2xl font-bold text-ink group-hover:text-crimson transition">TabooTable</h2>
+          <p class="text-sm font-medium text-ink-muted">
+            Describe the target word in English without using any of the 5 forbidden words. Builds paraphrasing reflexes.
+          </p>
+        </div>
+        <span class="w-full text-center rounded-full bg-crimson group-hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+          Play Taboo →
+        </span>
+      </a>
+
+      <!-- THE OUTSIDER -->
+      <a href="outsider.html" class="rounded-3xl bg-white p-6 pop-card flex flex-col justify-between gap-5 hover:-translate-y-1 transition group">
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="rounded-full bg-teal-soft text-teal-pop px-3 py-1 text-xs font-bold border border-ink/15">PLAYABLE NOW</span>
+            <span class="font-mono text-xs font-bold text-ink-muted">Past Tense</span>
+          </div>
+          <h2 class="font-headline text-2xl font-bold text-ink group-hover:text-crimson transition">The Outsider</h2>
+          <p class="text-sm font-medium text-ink-muted">
+            Everyone shares a secret location except one Outsider. Ask clever questions to expose who is faking it!
+          </p>
+        </div>
+        <span class="w-full text-center rounded-full bg-crimson group-hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+          Play The Outsider →
+        </span>
+      </a>
+
+      <!-- PITCH BATTLE -->
+      <a href="pitch.html" class="rounded-3xl bg-white p-6 pop-card flex flex-col justify-between gap-5 hover:-translate-y-1 transition group">
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="rounded-full bg-teal-soft text-teal-pop px-3 py-1 text-xs font-bold border border-ink/15">PLAYABLE NOW</span>
+            <span class="font-mono text-xs font-bold text-ink-muted">Persuasion</span>
+          </div>
+          <h2 class="font-headline text-2xl font-bold text-ink group-hover:text-crimson transition">Pitch Battle</h2>
+          <p class="text-sm font-medium text-ink-muted">
+            Sell absurd products to quirky investor personas with real budgets. Tailor your arguments to win their cash.
+          </p>
+        </div>
+        <span class="w-full text-center rounded-full bg-crimson group-hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+          Play Pitch Battle →
+        </span>
+      </a>
+
+      <!-- BLIND CANVAS -->
+      <a href="blind-canvas.html" class="rounded-3xl bg-white p-6 pop-card flex flex-col justify-between gap-5 hover:-translate-y-1 transition group">
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="rounded-full bg-teal-soft text-teal-pop px-3 py-1 text-xs font-bold border border-ink/15">PLAYABLE NOW</span>
+            <span class="font-mono text-xs font-bold text-ink-muted">Descriptions</span>
+          </div>
+          <h2 class="font-headline text-2xl font-bold text-ink group-hover:text-crimson transition">Blind Canvas</h2>
+          <p class="text-sm font-medium text-ink-muted">
+            One player describes a picture using shapes and prepositions while everyone else tries to draw it.
+          </p>
+        </div>
+        <span class="w-full text-center rounded-full bg-crimson group-hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+          Play Blind Canvas →
+        </span>
+      </a>
+
+      <!-- COMING SOON -->
+      <article class="rounded-3xl bg-white/75 p-6 pop-card flex flex-col justify-between gap-5 opacity-75">
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="rounded-full bg-cream-mid text-ink-muted px-3 py-1 text-xs font-bold border border-ink/15">COMING SOON</span>
+            <span class="font-mono text-xs font-bold text-ink-muted">Idioms & Vocab</span>
+          </div>
+          <h2 class="font-headline text-2xl font-bold text-ink">Context Trap</h2>
+          <p class="text-sm font-medium text-ink-muted">
+            Learn a new idiom, then sneak it naturally into a group conversation without getting caught by your friends.
+          </p>
+        </div>
+        <button type="button" disabled class="w-full rounded-full bg-cream-mid text-ink-muted py-2.5 text-sm font-bold border-2 border-ink/15">
+          In Development
+        </button>
+      </article>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initCore } from './js/core.js';
+    initCore({ showBackBtn: false });
+  </script>
+</body>
+</html>

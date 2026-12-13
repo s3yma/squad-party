@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blind Canvas — SquadParty</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'cream': '#FFF9F0', 'cream-low': '#F9F3EA', 'cream-mid': '#F3EDE4',
+            'ink': '#1D1B16', 'ink-muted': '#5B403F',
+            'crimson': '#A30023', 'crimson-hover': '#C82337', 'crimson-soft': '#FFDAD9',
+            'amber-pop': '#FC9022', 'amber-ink': '#633300',
+            'teal-pop': '#005A53', 'teal-hover': '#0A746C', 'teal-soft': '#A0F7EC',
+          },
+          fontFamily: {
+            'headline': ['"Fredoka"', 'sans-serif'],
+            'body': ['"DM Sans"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-cream party-dots text-ink font-body antialiased min-h-screen flex flex-col">
+
+  <div id="appNavbar"></div>
+
+  <main id="blindApp" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+
+    <!-- BLIND LOBBY VIEW -->
+    <div id="blindLobbyView" class="flex flex-col gap-6">
+      <section class="rounded-3xl bg-amber-pop text-amber-ink p-5 sm:p-6 pop-card flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-col gap-1 max-w-xl">
+          <span class="self-start inline-flex items-center rounded-full bg-white text-crimson px-3 py-0.5 text-xs font-bold border border-ink/20">Blind Canvas</span>
+          <h1 class="font-headline text-2xl sm:text-3xl font-bold text-ink">Describe with Shapes, Draw Blind!</h1>
+          <p class="text-sm font-medium text-amber-ink/90">
+            1 player describes a hidden picture using positions & shapes; everyone else draws it without seeing.
+          </p>
+        </div>
+        <button type="button" onclick="copyInviteLink()" class="inline-flex items-center justify-center gap-2 rounded-full bg-crimson hover:bg-crimson-hover text-white px-5 py-2.5 text-sm font-bold pop-btn shrink-0">
+          <span class="copy-invite-label">Copy Invite Link</span>
+        </button>
+      </section>
+
+      <section class="rounded-2xl bg-white p-4 pop-card flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div class="font-headline font-bold text-base">Drawing Time</div>
+          <span id="blindBadgeTime" class="font-mono text-xs font-bold text-crimson">90s</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="setBlindSetting('roundTime', 60)" data-val="60" class="blind-opt-time rounded-full py-1.5 text-xs font-bold border-2 transition">60s</button>
+          <button type="button" onclick="setBlindSetting('roundTime', 90)" data-val="90" class="blind-opt-time rounded-full py-1.5 text-xs font-bold border-2 transition">90s</button>
+          <button type="button" onclick="setBlindSetting('roundTime', 120)" data-val="120" class="blind-opt-time rounded-full py-1.5 text-xs font-bold border-2 transition">120s</button>
+        </div>
+      </section>
+
+      <section class="rounded-2xl bg-white p-5 pop-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <label for="blindNameInput" class="block font-headline font-bold text-base text-ink">Join the Studio</label>
+          <p id="blindNameHint" class="text-xs font-medium text-ink-muted">Enter your name to join the drawing table.</p>
+        </div>
+        <div class="flex gap-2 w-full sm:w-auto">
+          <input id="blindNameInput" type="text" maxlength="16" placeholder="e.g. Alex"
+            class="flex-1 sm:w-52 rounded-xl bg-cream-low text-ink px-4 py-2.5 text-sm font-bold border-2 border-ink focus:outline-none focus:ring-2 focus:ring-crimson" />
+          <button type="button" onclick="joinBlindLobby()" class="rounded-xl bg-teal-pop hover:bg-teal-hover text-white px-5 py-2.5 text-sm font-bold pop-btn shrink-0">Join</button>
+        </div>
+      </section>
+
+      <section class="rounded-3xl bg-white p-5 pop-card flex flex-col gap-4">
+        <div class="font-headline font-bold text-lg">Artists in the Studio</div>
+        <ul id="blindPlayerList" class="flex flex-col gap-2"></ul>
+        <div class="pt-2 flex items-center justify-between">
+          <span id="blindWaitHostMsg" class="hidden text-xs font-bold text-ink-muted">Waiting for Host to start...</span>
+          <button type="button" id="blindStartBtn" onclick="startBlindGame()" class="ml-auto rounded-full bg-crimson hover:bg-crimson-hover text-white px-6 py-2.5 text-sm font-bold pop-btn">
+            Start Blind Canvas →
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- BLIND STAGE VIEW -->
+    <div id="blindStageView" class="hidden max-w-2xl mx-auto w-full flex flex-col gap-5">
+      <div class="rounded-2xl bg-white p-4 pop-card flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div id="blindTurnCounter" class="text-xs font-bold uppercase tracking-wider text-crimson">Turn 1 / 2</div>
+            <div class="text-xs font-semibold text-ink-muted mt-0.5">Now Describing</div>
+            <div id="blindDescriberHeadline" class="font-headline text-2xl sm:text-3xl font-bold text-ink">-</div>
+          </div>
+          <div class="text-right">
+            <div id="blindTimer" class="font-mono text-4xl font-bold text-crimson leading-none">90</div>
+            <div class="text-[11px] font-bold text-ink-muted mt-1">SECONDS</div>
+          </div>
+        </div>
+        <div class="w-full h-3 bg-cream-mid rounded-full overflow-hidden border border-ink/15">
+          <div id="blindProgressBar" class="h-full bg-teal-pop transition-all duration-200" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <div id="blindDescriberBox" class="hidden rounded-3xl bg-white p-5 pop-card flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-teal-soft text-teal-pop border border-ink/20">You Are Describing</span>
+          <span id="blindSubmitStatus" class="text-xs font-bold text-ink-muted">0 / 0 submitted</span>
+        </div>
+        <div id="blindTargetSvg" class="w-64 h-64 mx-auto rounded-2xl border-2 border-ink bg-white overflow-hidden shadow-sm"></div>
+        <div class="text-center">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-ink-muted mb-1.5">Avoid Saying These Words</div>
+          <div id="blindForbiddenWords" class="flex flex-wrap justify-center gap-1.5"></div>
+        </div>
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">Useful Position & Shape Phrases</div>
+          <ul id="blindPhrasesList" class="flex flex-wrap gap-2"></ul>
+        </div>
+      </div>
+
+      <div id="blindDrawerBox" class="hidden rounded-3xl bg-white p-5 pop-card flex flex-col items-center gap-4">
+        <span class="self-start px-3 py-1 rounded-full text-xs font-bold uppercase bg-amber-pop text-ink border border-ink/20">Listen & Draw!</span>
+        <canvas id="blindDrawCanvas" width="300" height="300"
+          class="w-full max-w-[320px] aspect-square rounded-2xl border-2 border-ink bg-white touch-none cursor-crosshair shadow-sm"></canvas>
+
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 bg-cream-low p-2.5 rounded-2xl border border-ink/15">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="setBlindColor('#1D1B16')" data-color="#1D1B16" class="blind-color-btn w-7 h-7 rounded-full bg-ink ring-2 ring-ink scale-110 transition"></button>
+            <button type="button" onclick="setBlindColor('#A30023')" data-color="#A30023" class="blind-color-btn w-7 h-7 rounded-full bg-crimson transition"></button>
+            <button type="button" onclick="setBlindColor('#005A53')" data-color="#005A53" class="blind-color-btn w-7 h-7 rounded-full bg-teal-pop transition"></button>
+            <button type="button" onclick="setBlindColor('#FC9022')" data-color="#FC9022" class="blind-color-btn w-7 h-7 rounded-full bg-amber-pop transition"></button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="setBlindBrush(3)" data-size="3" class="blind-size-btn px-2.5 py-1 rounded-full text-xs font-bold border-2 bg-ink text-white border-ink">S</button>
+            <button type="button" onclick="setBlindBrush(6)" data-size="6" class="blind-size-btn px-2.5 py-1 rounded-full text-xs font-bold border-2 bg-white text-ink border-ink/20">M</button>
+            <button type="button" onclick="setBlindBrush(11)" data-size="11" class="blind-size-btn px-2.5 py-1 rounded-full text-xs font-bold border-2 bg-white text-ink border-ink/20">L</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="undoBlindStroke()" class="px-3 py-1 rounded-full bg-white border-2 border-ink/20 text-xs font-bold hover:bg-cream-mid">Undo</button>
+            <button type="button" onclick="clearBlindCanvas()" class="px-3 py-1 rounded-full bg-crimson-soft text-crimson border-2 border-crimson/20 text-xs font-bold hover:bg-crimson hover:text-white">Clear</button>
+          </div>
+        </div>
+
+        <button type="button" id="blindSubmitBtn" onclick="submitBlindDrawing()"
+          class="w-full rounded-full bg-teal-pop hover:bg-teal-hover text-white py-3 text-sm font-bold pop-btn disabled:opacity-50">
+          Submit Drawing
+        </button>
+      </div>
+
+      <div id="blindGalleryBox" class="hidden rounded-3xl bg-white p-5 pop-card flex flex-col gap-4">
+        <h3 id="blindGalleryTitle" class="font-headline text-xl font-bold text-ink">Gallery Reveal</h3>
+        <div class="flex flex-col items-center gap-1.5 bg-amber-pop/20 border-2 border-amber-pop rounded-2xl p-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-ink">Original Picture</span>
+          <div id="blindRevealOriginal" class="w-44 h-44 rounded-xl border-2 border-ink bg-white overflow-hidden"></div>
+          <span id="blindRevealTitle" class="font-headline font-bold text-sm text-ink"></span>
+        </div>
+        <div id="blindGalleryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <button type="button" id="blindNextTurnBtn" onclick="nextBlindTurn()"
+          class="w-full rounded-full bg-crimson hover:bg-crimson-hover text-white py-3 font-headline font-bold text-base pop-btn">
+          Next Describer →
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <button type="button" id="blindEndEarlyBtn" onclick="openBlindGallery()" class="hidden flex-1 rounded-full bg-amber-pop text-ink py-2.5 text-sm font-bold pop-btn">
+          End Drawing & Reveal Gallery
+        </button>
+        <button type="button" id="blindResetBtn" onclick="resetBlindLobby()" class="hidden rounded-full bg-white text-ink px-5 py-2.5 text-sm font-bold pop-btn">
+          Lobby / Reset
+        </button>
+      </div>
+
+      <div class="rounded-2xl bg-white p-4 pop-card flex flex-col gap-2.5">
+        <div class="font-headline font-bold text-xs uppercase tracking-wider text-ink-muted">Studio Standings</div>
+        <ul id="blindLeaderboard" class="flex flex-col gap-1.5"></ul>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initCore } from './js/core.js';
+    import * as Blind from './js/games/blind-canvas.js';
+
+    const deps = initCore({ showBackBtn: true });
+    Object.assign(window, Blind);
+
+    const initFn = Blind.initBlindGame || Blind.initBlindCanvas;
+    if (initFn) initFn(deps);
+  </script>
+</body>
+</html>
