@@ -63,9 +63,16 @@
               Innocents share 1 secret location. Ask Past Tense questions on voice chat to catch the Outsider.
             </p>
           </div>
-          <button type="button" onclick="copyInviteLink()" class="w-full mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
-            <span class="copy-invite-label">Copy Invite Link</span>
-          </button>
+          <div class="mt-1 flex items-center gap-2.5">
+            <button type="button" onclick="openOutsiderRules()"
+              class="rounded-full bg-white hover:bg-cream-low text-ink px-5 py-2.5 text-sm font-bold border-2 border-ink transition shrink-0">
+              Rules
+            </button>
+            <button type="button" onclick="copyInviteLink()"
+              class="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+              <span class="copy-invite-label">Copy Invite Link</span>
+            </button>
+          </div>
         </section>
 
         <section class="flex-1 rounded-3xl bg-white p-5 pop-card flex flex-col justify-between gap-4">
@@ -249,6 +256,41 @@
     </div>
 
   </main>
+
+  <!-- OUTSIDER RULES MODAL -->
+  <div id="outsiderRulesModal" onclick="if(event.target===this) closeOutsiderRules()"
+    class="hidden fixed inset-0 z-50 bg-ink/50 backdrop-blur-[2px] p-4 flex items-center justify-center">
+    <div class="w-full max-w-md rounded-3xl bg-white p-5 pop-card flex flex-col gap-4">
+      <div class="flex items-center justify-between gap-2 border-b border-ink/10 pb-3">
+        <h2 class="font-headline text-xl font-bold text-ink">The Outsider Rules</h2>
+        <button type="button" onclick="closeOutsiderRules()"
+          class="w-8 h-8 rounded-full bg-cream-low hover:bg-cream-mid text-ink font-bold text-sm border border-ink/15 flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <ul class="flex flex-col gap-2.5 text-xs sm:text-sm font-medium text-ink-muted leading-relaxed">
+        <li><b class="text-ink">1. Secret Location:</b> Everyone except 1 player (the Outsider) sees the same secret place from the 8-location pack.</li>
+        <li><b class="text-ink">2. Past Tense Q&amp;A:</b> Take turns asking Past Tense questions on voice chat (e.g., <i>"What did you buy there?"</i>). Be specific enough to prove you know it, without giving it away.</li>
+        <li><b class="text-ink">3. Bluff &amp; Notes:</b> The Outsider listens carefully to deduce the place and blend in. Use your private notes to track suspects.</li>
+        <li><b class="text-ink">4. Vote &amp; Final Guess:</b> Vote out the Outsider when time ends. Even if caught, the Outsider gets one final shot to guess the secret location!</li>
+      </ul>
+
+      <button type="button" onclick="closeOutsiderRules()"
+        class="w-full rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+        Got It
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function openOutsiderRules() {
+      document.getElementById("outsiderRulesModal")?.classList.remove("hidden");
+    }
+    function closeOutsiderRules() {
+      document.getElementById("outsiderRulesModal")?.classList.add("hidden");
+    }
+  </script>
 
   <script type="module">
     import { initCore } from './js/core.js';

@@ -52,9 +52,16 @@
               Pitch absurd inventions on voice chat. Investors hold secret randomized checklists—hit their triggers to raise the most cash.
             </p>
           </div>
-          <button type="button" onclick="copyInviteLink()" class="w-full mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
-            <span class="copy-invite-label">Copy Invite Link</span>
-          </button>
+          <div class="mt-1 flex items-center gap-2.5">
+            <button type="button" onclick="openPitchRules()"
+              class="rounded-full bg-white hover:bg-cream-low text-ink px-5 py-2.5 text-sm font-bold border-2 border-ink transition shrink-0">
+              Rules
+            </button>
+            <button type="button" onclick="copyInviteLink()"
+              class="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+              <span class="copy-invite-label">Copy Invite Link</span>
+            </button>
+          </div>
         </section>
 
         <section class="flex-1 rounded-3xl bg-white p-5 pop-card flex flex-col justify-between gap-4">
@@ -105,12 +112,7 @@
             </div>
           </div>
 
-          <div class="rounded-2xl bg-cream-low border border-ink/10 p-4 flex flex-col gap-1.5 text-xs text-ink-muted">
-            <div class="font-headline font-bold text-sm text-ink">How Scoring Works</div>
-            <p>• Each investor gets a random persona with <b>3 shuffled secret criteria</b> (+$25 each).</p>
-            <p>• Investors can add a <b>bonus bid</b> if they love your pitch, then lock their offer.</p>
-            <p>• Everyone pitches once. Highest total cash raised wins!</p>
-          </div>
+          
         </div>
 
         <div class="pt-4 border-t border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -313,6 +315,41 @@
     </div>
 
   </main>
+
+  <!-- PITCH RULES MODAL -->
+  <div id="pitchRulesModal" onclick="if(event.target===this) closePitchRules()"
+    class="hidden fixed inset-0 z-50 bg-ink/50 backdrop-blur-[2px] p-4 flex items-center justify-center">
+    <div class="w-full max-w-md rounded-3xl bg-white p-5 pop-card flex flex-col gap-4">
+      <div class="flex items-center justify-between gap-2 border-b border-ink/10 pb-3">
+        <h2 class="font-headline text-xl font-bold text-ink">Pitch Battle Rules</h2>
+        <button type="button" onclick="closePitchRules()"
+          class="w-8 h-8 rounded-full bg-cream-low hover:bg-cream-mid text-ink font-bold text-sm border border-ink/15 flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <ul class="flex flex-col gap-2.5 text-xs sm:text-sm font-medium text-ink-muted leading-relaxed">
+        <li><b class="text-ink">1. Pitching:</b> One player pitches the product on voice chat before the timer ends.</li>
+        <li><b class="text-ink">2. Secret Triggers:</b> Each investor gets a random persona with <b class="text-ink">3 secret criteria</b> (+$25 each). Tick matches as you listen.</li>
+        <li><b class="text-ink">3. Bonus &amp; Locking:</b> Investors can add a bonus bid (+$0 to +$75) within their budget and lock their offer.</li>
+        <li><b class="text-ink">4. Winning:</b> Every player pitches once. Highest total cash raised wins!</li>
+      </ul>
+
+      <button type="button" onclick="closePitchRules()"
+        class="w-full rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+        Got It
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function openPitchRules() {
+      document.getElementById("pitchRulesModal")?.classList.remove("hidden");
+    }
+    function closePitchRules() {
+      document.getElementById("pitchRulesModal")?.classList.add("hidden");
+    }
+  </script>
 
   <script type="module">
     import { initCore } from './js/core.js';

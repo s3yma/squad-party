@@ -46,9 +46,16 @@
             1 player describes a hidden picture using positions &amp; shapes; everyone else draws it without seeing.
           </p>
         </div>
-        <button type="button" onclick="copyInviteLink()" class="inline-flex items-center justify-center gap-2 rounded-full bg-crimson hover:bg-crimson-hover text-white px-5 py-2.5 text-sm font-bold pop-btn shrink-0">
-          <span class="copy-invite-label">Copy Invite Link</span>
-        </button>
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button type="button" onclick="openBlindRules()"
+            class="rounded-full bg-white hover:bg-cream-low text-ink px-5 py-2.5 text-sm font-bold border-2 border-ink transition">
+            Rules
+          </button>
+          <button type="button" onclick="copyInviteLink()"
+            class="inline-flex items-center justify-center gap-2 rounded-full bg-crimson hover:bg-crimson-hover text-white px-5 py-2.5 text-sm font-bold pop-btn">
+            <span class="copy-invite-label">Copy Invite Link</span>
+          </button>
+        </div>
       </section>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -213,6 +220,41 @@
 
     </div>
   </main>
+
+  <!-- BLIND CANVAS RULES MODAL -->
+  <div id="blindRulesModal" onclick="if(event.target===this) closeBlindRules()"
+    class="hidden fixed inset-0 z-50 bg-ink/50 backdrop-blur-[2px] p-4 flex items-center justify-center">
+    <div class="w-full max-w-md rounded-3xl bg-white p-5 pop-card flex flex-col gap-4">
+      <div class="flex items-center justify-between gap-2 border-b border-ink/10 pb-3">
+        <h2 class="font-headline text-xl font-bold text-ink">Blind Canvas Rules</h2>
+        <button type="button" onclick="closeBlindRules()"
+          class="w-8 h-8 rounded-full bg-cream-low hover:bg-cream-mid text-ink font-bold text-sm border border-ink/15 flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <ul class="flex flex-col gap-2.5 text-xs sm:text-sm font-medium text-ink-muted leading-relaxed">
+        <li><b class="text-ink">1. Describer:</b> Sees the hidden picture and describes shapes, sizes, and positions on voice chat.</li>
+        <li><b class="text-ink">2. Forbidden Words:</b> Do not say any of the restricted words listed under the picture.</li>
+        <li><b class="text-ink">3. Drawers:</b> Listen without peeking and draw what you hear on your canvas before time runs out.</li>
+        <li><b class="text-ink">4. Scoring:</b> When drawings are revealed, the describer picks the closest match for <b class="text-ink">+1 pt</b>.</li>
+      </ul>
+
+      <button type="button" onclick="closeBlindRules()"
+        class="w-full rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">
+        Got It
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function openBlindRules() {
+      document.getElementById("blindRulesModal")?.classList.remove("hidden");
+    }
+    function closeBlindRules() {
+      document.getElementById("blindRulesModal")?.classList.add("hidden");
+    }
+  </script>
 
   <script type="module">
     import { initCore } from './js/core.js';
