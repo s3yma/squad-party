@@ -167,7 +167,7 @@ function syncPitchTimer() {
 
     if (left > 0 && left <= 5 && left !== lastTickSec) {
       lastTickSec = left;
-      playSound("tick");
+      if (typeof playSound === "function") playSound("tick");
     }
     if (left <= 0 && amIHost() && pState.phase === "pitching") {
       clearInterval(localTimer);
@@ -276,7 +276,7 @@ function startTurn(order, turnIdx) {
 
 export function openInvestingPhase() {
   if (!amIHost()) return;
-  playSound("end");
+  if (typeof playSound === "function") playSound("end");
   pitchRef.update({ phase: "investing" });
 }
 
@@ -284,7 +284,7 @@ export function togglePitchChecklist(checkId) {
   const myId = getMyId();
   if (pState.locked[myId]) return;
   const currentVal = !!(pState.checkedItems[myId] && pState.checkedItems[myId][checkId]);
-  playSound("pass");
+  if (typeof playSound === "function") playSound("pass");
   db.ref(`pitch_game/checkedItems/${myId}/${checkId}`).set(!currentVal);
 }
 
@@ -297,7 +297,7 @@ export function setPitchBonus(val) {
 
 export function lockMyInvestment() {
   const myId = getMyId();
-  playSound("correct");
+  if (typeof playSound === "function") playSound("correct");
   db.ref("pitch_game/locked/" + myId).set(true).then(() => {
     const activeInvestors = getPlayers().filter(p => p.active !== false && p.id !== pState.currentPitcherId);
     const updatedLocked = { ...pState.locked, [myId]: true };
@@ -450,6 +450,11 @@ export function renderPitch() {
   const me = pState.players[myId];
   const pitcherDisplayName = pitcher ? (isPitcher ? `YOU (${pitcher.name})` : pitcher.name) : "-";
 
+  const topRowEl = document.getElementById("pitchTopRow");
+  if (topRowEl) {
+    topRowEl.classList.toggle("hidden", pState.phase === "round_over" || pState.phase === "game_over");
+  }
+
   document.getElementById("pitchTurnCounter").innerText = `TURN ${pState.turnIndex + 1} / ${pState.pitcherOrder.length}`;
   const phaseLabel = document.getElementById("pitchPhaseLabel");
   if (phaseLabel) {
@@ -459,16 +464,6 @@ export function renderPitch() {
       pState.phase === "game_over" ? "Game Over" : "Round Results";
   }
   document.getElementById("pitcherHeadline").innerText = pitcherDisplayName;
-
-  const timerPitcherEl = document.getElementById("pitchTimerPitcher");
-  if (timerPitcherEl) timerPitcherEl.innerText = pitcherDisplayName;
-
-  const timerHintEl = document.getElementById("pitchTimerHint");
-  if (timerHintEl) {
-    timerHintEl.innerText = isPitcher
-      ? "Sell the product to every investor at the table"
-      : "Listen & tick matching triggers";
-  }
 
   if (pState.currentProduct) {
     document.getElementById("pitchProductName").innerText = pState.currentProduct.name;
@@ -483,18 +478,21 @@ export function renderPitch() {
 
   const pitcherBox = document.getElementById("pitcherRoleBox");
   const investorBox = document.getElementById("investorRoleBox");
-  const resultsBox = document.getElementById("pitchResultsBox");
+  const roundOverView = document.getElementById("pitchRoundOverView");
+  const gameOverView = document.getElementById("pitchGameOverView");
 
-  pitcherBox.classList.add("hidden");
-  investorBox.classList.add("hidden");
-  resultsBox.classList.add("hidden");
+  if (pitcherBox) pitcherBox.classList.add("hidden");
+  if (investorBox) investorBox.classList.add("hidden");
+  if (roundOverView) roundOverView.classList.add("hidden");
+  if (gameOverView) gameOverView.classList.add("hidden");
 
   if (pState.phase === "pitching" || pState.phase === "investing") {
     if (isPitcher) {
-      pitcherBox.classList.remove("hidden");
+      if (pitcherBox) pitcherBox.classList.remove("hidden");
       const activeInvestors = players.filter(p => p.active !== false && p.id !== myId);
       const lockedCount = activeInvestors.filter(p => pState.locked[p.id]).length;
-      document.getElementById("pitchLockStatus").innerText = `${lockedCount} / ${activeInvestors.length} locked`;
+      const lockStatusEl = document.getElementById("pitchLockStatus");
+      if (lockStatusEl) lockStatusEl.innerText = `${lockedCount} / ${activeInvestors.length} locked`;
 
       const pubList = document.getElementById("publicInvestorsList");
       if (pubList) {
@@ -527,10 +525,13 @@ export function renderPitch() {
         }).join("");
       }
 
-      document.getElementById("pitcherPhrasesList").innerHTML = PITCH_PHRASES.pitcher
-        .map(ph => `<li class="px-3.5 py-2.5 rounded-xl bg-cream-low border border-ink/10 text-xs font-semibold text-ink">"${ph}"</li>`).join("");
+      const phrasesEl = document.getElementById("pitcherPhrasesList");
+      if (phrasesEl) {
+        phrasesEl.innerHTML = PITCH_PHRASES.pitcher
+          .map(ph => `<li class="px-3.5 py-2.5 rounded-xl bg-cream-low border border-ink/10 text-xs font-semibold text-ink">"${ph}"</li>`).join("");
+      }
     } else if (me) {
-      investorBox.classList.remove("hidden");
+      if (investorBox) investorBox.classList.remove("hidden");
       const persona = pState.personas[myId];
       const checks = pState.checkedItems[myId] || {};
       const isLocked = !!pState.locked[myId];
@@ -582,31 +583,109 @@ export function renderPitch() {
       document.getElementById("investorPhrasesList").innerHTML = PITCH_PHRASES.investor
         .map(ph => `<li class="px-3 py-2 rounded-xl bg-cream-low border border-ink/10 text-xs font-semibold text-ink">"${ph}"</li>`).join("");
     }
-  } else if (pState.phase === "round_over" || pState.phase === "game_over") {
-    resultsBox.classList.remove("hidden");
-    const isOver = pState.phase === "game_over";
-    document.getElementById("pitchResultTitle").innerText = isOver ? "Final Standings — Game Over!" : "Round Investments Revealed";
+  } else if (pState.phase === "round_over") {
+    if (roundOverView) roundOverView.classList.remove("hidden");
 
-    const roundTotal = (pState.lastRoundSummary || []).reduce((acc, item) => acc + item.amount, 0);
-    document.getElementById("pitchRoundRaised").innerText = `+$${roundTotal} raised this round`;
+    const summary = pState.lastRoundSummary || [];
+    const roundTotal = summary.reduce((acc, item) => acc + item.amount, 0);
+    const nextPitcherId = pState.pitcherOrder[pState.turnIndex + 1];
+    const nextPitcher = pState.players[nextPitcherId];
 
-    document.getElementById("pitchSummaryList").innerHTML = (pState.lastRoundSummary || []).map(item => `
-      <li class="flex items-center justify-between p-3 rounded-2xl bg-cream-low border border-ink/10 text-sm">
-        <div class="flex items-center gap-2.5 min-w-0">
-          ${item.personaId ? `<img src="assets/pitch/personas/${item.personaId}.jpg" alt="${item.persona}" class="w-10 h-10 rounded-lg bg-white border border-ink/20 p-0.5 object-contain shrink-0" />` : ""}
-          <div class="min-w-0">
-            <span class="font-bold truncate block">${item.name}</span>
-            <span class="text-xs text-ink-muted block truncate">${item.persona}</span>
+    const heroTitleEl = document.getElementById("pitchRoundHeroTitle");
+    if (heroTitleEl) {
+      heroTitleEl.innerText = `${pitcher ? pitcher.name : "Pitcher"} Raised $${roundTotal}`;
+    }
+
+    const heroSubEl = document.getElementById("pitchRoundHeroSub");
+    if (heroSubEl) {
+      heroSubEl.innerHTML = `Total earned so far: <b class="font-mono text-teal-pop">$${pitcher ? (pitcher.earned || 0) : 0}</b>`;
+    }
+
+    const nextLabelEl = document.getElementById("pitchRoundNextLabel");
+    if (nextLabelEl) {
+      nextLabelEl.innerHTML = nextPitcher
+        ? `Up next: <span class="text-ink font-extrabold">${nextPitcher.name}</span>`
+        : "Final turn completed";
+    }
+
+    const nextActionEl = document.getElementById("pitchRoundNextAction");
+    if (nextActionEl) {
+      nextActionEl.innerHTML = isHost
+        ? `<button type="button" onclick="nextPitchTurn()" class="rounded-full bg-crimson hover:bg-crimson-hover text-white px-6 py-2.5 text-sm font-bold pop-btn">Next Pitcher →</button>`
+        : `<span class="text-xs font-bold text-ink-muted">Waiting for Host...</span>`;
+    }
+
+    const lockedBadge = document.getElementById("pitchRoundLockedBadge");
+    if (lockedBadge) lockedBadge.innerText = `${summary.length} / ${summary.length} Offers Locked`;
+
+    const summaryListEl = document.getElementById("pitchSummaryList");
+    if (summaryListEl) {
+      summaryListEl.innerHTML = summary.map(item => `
+        <li class="flex items-center justify-between p-3 rounded-2xl bg-cream-low border border-ink/10 text-sm">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${item.personaId ? `<img src="assets/pitch/personas/${item.personaId}.jpg" alt="${item.persona}" class="w-10 h-10 rounded-lg bg-white border border-ink/20 p-0.5 object-contain shrink-0" />` : ""}
+            <div class="min-w-0">
+              <span class="font-bold truncate block">${item.name}</span>
+              <span class="text-xs text-ink-muted block truncate">${item.persona}</span>
+            </div>
+          </div>
+          <span class="font-mono font-bold shrink-0 ${item.amount > 0 ? "text-teal-pop" : "text-crimson"}">$${item.amount}</span>
+        </li>
+      `).join("");
+    }
+  } else if (pState.phase === "game_over") {
+    if (gameOverView) gameOverView.classList.remove("hidden");
+
+    const sorted = [...players].sort((a, b) => (b.earned || 0) - (a.earned || 0));
+    const winner = sorted[0];
+
+    const heroEl = document.getElementById("pitchGameOverHero");
+    if (heroEl) {
+      heroEl.innerHTML = `
+        <div class="h-full rounded-3xl bg-amber-pop text-amber-ink p-5 pop-card flex flex-col justify-between gap-3">
+          <span class="self-start px-3 py-0.5 rounded-full bg-white text-ink text-[11px] font-bold border border-ink/20">
+            WINNER
+          </span>
+          <div>
+            <h3 class="font-headline text-2xl font-bold text-ink">${winner ? winner.name : "Game Over"} Wins!</h3>
+            <p class="text-xs font-bold text-amber-ink/90 mt-1">
+              Total raised: <span class="font-mono">$${winner ? (winner.earned || 0) : 0}</span>
+            </p>
           </div>
         </div>
-        <span class="font-mono font-bold shrink-0 ${item.amount > 0 ? "text-teal-pop" : "text-crimson"}">$${item.amount}</span>
-      </li>
-    `).join("");
+      `;
+    }
 
-    const nextBtn = document.getElementById("pitchNextTurnBtn");
-    nextBtn.classList.toggle("hidden", !isHost);
-    nextBtn.innerText = isOver ? "Back to Lobby" : "Next Pitcher →";
+    const statsEl = document.getElementById("pitchGameOverStats");
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <div class="h-full rounded-3xl bg-white p-5 pop-card flex flex-col justify-between gap-4">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Session Complete</div>
+            <div class="font-headline text-lg font-bold text-ink mt-1">${pState.pitcherOrder.length} Pitches Completed</div>
+          </div>
+          ${isHost
+            ? `<button type="button" onclick="resetPitchLobby()" class="w-full rounded-full bg-crimson hover:bg-crimson-hover text-white py-2.5 text-sm font-bold pop-btn">Back to Lobby</button>`
+            : `<div class="text-xs font-bold text-ink-muted">Waiting for Host to return to lobby...</div>`
+          }
+        </div>
+      `;
+    }
+
+    const finalStandingsEl = document.getElementById("pitchFinalStandings");
+    if (finalStandingsEl) {
+      finalStandingsEl.innerHTML = sorted.map((p, idx) => `
+        <li class="flex items-center justify-between p-3.5 rounded-2xl bg-cream-low border border-ink/10 text-sm font-bold">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-full bg-crimson text-white flex items-center justify-center font-mono text-xs shrink-0">#${idx + 1}</span>
+            <span class="truncate">${p.name}</span>
+          </div>
+          <span class="font-mono text-teal-pop">+$${p.earned || 0}</span>
+        </li>
+      `).join("");
+    }
   }
+
 
   const showOpenBtn = isHost && pState.phase === "pitching";
   const showForceBtn = isHost && pState.phase === "investing";
@@ -616,10 +695,12 @@ export function renderPitch() {
   if (hostWrap) hostWrap.classList.toggle("hidden", !(showOpenBtn || showForceBtn));
   document.getElementById("pitchResetBtn").classList.toggle("hidden", !isHost);
 
+ const bottomBarEl = document.getElementById("pitchBottomBar");
+  if (bottomBarEl) bottomBarEl.classList.toggle("hidden", pState.phase === "game_over");
+
   const metaEl = document.getElementById("pitchStandingsMeta");
   if (metaEl) metaEl.innerText = `${players.length} Players · $${pState.settings.startBudget} Starting Cash`;
 
-  // Eşit Genişlikli Standings Kartları
   const sorted = [...players].sort((a, b) => (b.earned || 0) - (a.earned || 0));
   document.getElementById("pitchLeaderboard").innerHTML = sorted.map((p, idx) => {
     const isCurrent = p.id === pState.currentPitcherId;

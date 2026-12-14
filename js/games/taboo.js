@@ -1,14 +1,17 @@
 // js/games/taboo.js
 import { DEFAULT_CARDS } from '../../data/taboo/cards.js';
+import { getMyId as coreGetMyId } from '../core.js';
+
+let myId = coreGetMyId();
 
 let db = null;
 let gameRef = null;
 let playersRef = null;
 let knownRef = null;
-let getMyId = null;
-let setMyId = null;
-let getAudio = null;
-let playSound = null;
+let getMyIdFn = coreGetMyId;
+let setMyIdFn = null;
+let getAudioFn = null;
+let playSoundFn = null;
 
 let disconnectRulePhase = null;
 let lastEventTs = 0;
@@ -37,12 +40,24 @@ let state = {
   lastEvent: null
 };
 
-export function initTabooGame(deps) {
+function currentUid() {
+  myId = typeof getMyIdFn === "function" ? getMyIdFn() : coreGetMyId();
+  return myId;
+}
+
+function triggerSound(type) {
+  if (typeof playSoundFn === "function") {
+    playSoundFn(type);
+  }
+}
+
+export function initTabooGame(deps = {}) {
   db = deps.db;
-  getMyId = deps.getMyId;
-  setMyId = deps.setMyId;
-  getAudio = deps.getAudio;
-  playSound = deps.playSound;
+  getMyIdFn = deps.getMyId || coreGetMyId;
+  myId = currentUid();
+  setMyIdFn = deps.setMyId || null;
+  getAudioFn = deps.getAudio || null;
+  playSoundFn = deps.playSound || null;
 
   gameRef = db.ref("taboo_game");
   playersRef = db.ref("taboo_game/players");
@@ -57,6 +72,7 @@ export function initTabooGame(deps) {
     const val = snap.val();
     if (!val) {
       gameRef.set({
+        players: {},
         teamNameA: "Fire Squad",
         teamNameB: "Mint Squad",
         settings: { roundTime: 60, passLimit: 3, targetScore: 40 },
@@ -94,10 +110,10 @@ export function initTabooGame(deps) {
       lastEvent: val.lastEvent || null
     };
 
-    const myId = getMyId();
-    const myRecord = state.players[myId];
+    const uid = currentUid();
+    const myRecord = state.players[uid];
     if (myRecord && myRecord.active === false) {
-      playersRef.child(myId).update({ active: true });
+      playersRef.child(uid).update({ active: true });
       setDisconnectRule(state.phase);
     } else if (myRecord && disconnectRulePhase !== state.phase) {
       setDisconnectRule(state.phase);
@@ -105,7 +121,7 @@ export function initTabooGame(deps) {
 
     if (state.lastEvent && state.lastEvent.ts > lastEventTs) {
       lastEventTs = state.lastEvent.ts;
-      playSound(state.lastEvent.type);
+      triggerSound(state.lastEvent.type);
       flashCard(state.lastEvent.type);
     }
 
@@ -121,10 +137,10 @@ export function onTabooConnectionChange(connected) {
   if (joinB) joinB.disabled = !connected;
 
   if (connected && playersRef) {
-    const myId = getMyId();
-    const me = (state.players || {})[myId];
+    const uid = currentUid();
+    const me = (state.players || {})[uid];
     if (me) {
-      playersRef.child(myId).update({ active: true });
+      playersRef.child(uid).update({ active: true });
       setDisconnectRule(state.phase);
     }
   }
@@ -144,7 +160,7 @@ function getHostId() {
 
 function amIHost() {
   const hostId = getHostId();
-  return !hostId || hostId === getMyId();
+  return !hostId || hostId === currentUid();
 }
 
 function getTeamName(team) {
@@ -170,11 +186,11 @@ function pickRandomCard() {
 }
 
 function setDisconnectRule(phase) {
-  const myId = getMyId();
-  const me = (state.players || {})[myId];
-  if (!me) return;
+  const uid = currentUid();
+  const me = (state.players || {})[uid];
+  if (!me || !playersRef) return;
   disconnectRulePhase = phase;
-  const myRef = playersRef.child(myId);
+  const myRef = playersRef.child(uid);
   myRef.onDisconnect().cancel().then(() => {
     if (phase === "lobby") {
       myRef.onDisconnect().remove();
@@ -196,13 +212,14 @@ function flashCard(type) {
 }
 
 export function clearNameError() {
-  const inputEl = document.getElementById("playerNameInput");
-  const hintEl = document.getElementById("nameHint");
-  inputEl.classList.remove("border-crimson", "bg-crimson-soft/40");
-  inputEl.classList.add("border-ink", "bg-cream-low");
-  hintEl.innerText = "Type your name first, then pick a team below.";
-  hintEl.classList.remove("text-crimson", "font-bold");
-  hintEl.classList.add("text-ink-muted");
+  const input = document.getElementById("playerNameInput");
+  const hint = document.getElementById("nameHint");
+  if (input) input.classList.remove("border-crimson", "bg-crimson-soft/40");
+  if (hint) {
+    hint.innerText = "Type your name, then click a team on the right.";
+    hint.classList.remove("text-crimson", "font-bold");
+    hint.classList.add("text-ink-muted");
+  }
 }
 
 function syncLocalTimer() {
@@ -215,7 +232,7 @@ function syncLocalTimer() {
 
     if (left > 0 && left <= 5 && left !== lastTickSec) {
       lastTickSec = left;
-      playSound("tick");
+      triggerSound("tick");
     }
     if (left <= 0 && amIHost() && state.phase === "playing") {
       clearInterval(localTimerInterval);
@@ -239,39 +256,44 @@ function updateTimerUI(left) {
 
 // --- ACTIONS ---
 export function joinTeam(team) {
-  getAudio();
-  const inputEl = document.getElementById("playerNameInput");
-  let name = inputEl.value.trim();
-  const myId = getMyId();
-  const existing = (state.players || {})[myId];
+  if (typeof getAudioFn === "function") getAudioFn();
 
-  if (!name && existing) name = existing.name;
+  const inputEl = document.getElementById("playerNameInput");
+  const hint = document.getElementById("nameHint");
+  const name = inputEl ? inputEl.value.trim() : "";
+
   if (!name) {
-    const hintEl = document.getElementById("nameHint");
-    inputEl.classList.remove("border-ink", "bg-cream-low");
-    inputEl.classList.add("border-crimson", "bg-crimson-soft/40");
-    hintEl.innerText = "Please enter your name before joining a team.";
-    hintEl.classList.remove("text-ink-muted");
-    hintEl.classList.add("text-crimson", "font-bold");
-    inputEl.focus();
+    if (inputEl) {
+      inputEl.classList.add("border-crimson", "bg-crimson-soft/40");
+      inputEl.focus();
+    }
+    if (hint) {
+      hint.innerText = "Please enter your name first!";
+      hint.classList.add("text-crimson", "font-bold");
+    }
     return;
   }
 
   clearNameError();
-  inputEl.value = name;
+  if (inputEl) inputEl.value = name;
+  if (!playersRef) return;
+
+  const uid = currentUid();
+  const existing = state.players && state.players[uid];
   disconnectRulePhase = null;
 
-  playersRef.child(myId).set({
+  playersRef.child(uid).set({
     name,
     team,
     active: true,
-    joinedAt: existing?.joinedAt || Date.now()
+    joinedAt: (existing && existing.joinedAt) || Date.now()
   }).then(() => setDisconnectRule(state.phase));
 }
 
 export function reclaimSeat(oldId) {
-  getAudio();
-  setMyId(oldId);
+  if (typeof getAudioFn === "function") getAudioFn();
+  if (typeof setMyIdFn === "function") setMyIdFn(oldId);
+  myId = oldId;
   disconnectRulePhase = null;
   playersRef.child(oldId).update({ active: true }).then(() => {
     setDisconnectRule(state.phase);
@@ -280,17 +302,22 @@ export function reclaimSeat(oldId) {
 }
 
 export function lateJoinTeam(team) {
-  getAudio();
+  if (typeof getAudioFn === "function") getAudioFn();
   const inputEl = document.getElementById("lateNameInput");
-  const name = inputEl.value.trim();
+  const name = inputEl ? inputEl.value.trim() : "";
   if (!name) {
-    inputEl.classList.add("border-crimson", "bg-crimson-soft/40");
-    inputEl.focus();
+    if (inputEl) {
+      inputEl.classList.add("border-crimson", "bg-crimson-soft/40");
+      inputEl.focus();
+    }
     return;
   }
   inputEl.classList.remove("border-crimson", "bg-crimson-soft/40");
+  if (!playersRef) return;
+
+  const uid = currentUid();
   disconnectRulePhase = null;
-  playersRef.child(getMyId()).set({
+  playersRef.child(uid).set({
     name,
     team,
     active: true,
@@ -299,7 +326,7 @@ export function lateJoinTeam(team) {
 }
 
 export function renameTeam(team, value) {
-  if (state.phase !== "lobby") return;
+  if (state.phase !== "lobby" || !gameRef) return;
   const clean = value.slice(0, 18);
   gameRef.update(team === "A" ? { teamNameA: clean } : { teamNameB: clean });
 }
@@ -313,12 +340,12 @@ export function finalizeTeamName(team, el) {
 }
 
 export function setSetting(key, val) {
-  if (!amIHost()) return;
+  if (!amIHost() || !db) return;
   db.ref("taboo_game/settings/" + key).set(val);
 }
 
 export function shuffleTeams() {
-  if (!amIHost()) return;
+  if (!amIHost() || !playersRef) return;
   const list = getPlayersArray().filter(p => p.active !== false);
   if (list.length < 2) return;
   for (let i = list.length - 1; i > 0; i--) {
@@ -331,12 +358,13 @@ export function shuffleTeams() {
 }
 
 export function kickPlayer(id) {
-  if (!amIHost() || id === getMyId()) return;
+  if (!amIHost() || id === currentUid() || !playersRef) return;
   playersRef.child(id).remove();
 }
 
 export function startRound() {
   if (state.phase === "game_over") { returnToLobby(); return; }
+  if (!gameRef) return;
 
   const teamPlayers = getPlayersArray().filter(p => p.team === state.activeTeam && p.active !== false);
   if (teamPlayers.length === 0) {
@@ -364,6 +392,7 @@ export function startRound() {
 }
 
 function endRound() {
+  if (!gameRef) return;
   const reachedTarget = state.scoreA >= state.settings.targetScore || state.scoreB >= state.settings.targetScore;
   gameRef.update({
     phase: reachedTarget ? "game_over" : "round_over",
@@ -374,7 +403,7 @@ function endRound() {
 }
 
 export function togglePause() {
-  if (!amIHost()) return;
+  if (!amIHost() || !gameRef) return;
   if (state.phase === "playing") {
     const left = Math.max(1, Math.ceil((state.roundEndTime - Date.now()) / 1000));
     gameRef.update({ phase: "paused", pausedTimeLeft: left });
@@ -384,7 +413,7 @@ export function togglePause() {
 }
 
 export function returnToLobby() {
-  if (!amIHost()) return;
+  if (!amIHost() || !gameRef) return;
   const updates = {};
   getPlayersArray().forEach(p => {
     if (p.active === false) updates["players/" + p.id] = null;
@@ -404,7 +433,7 @@ export function returnToLobby() {
 }
 
 export function handleAction(action) {
-  if (state.phase !== "playing" || !state.currentCard) return;
+  if (state.phase !== "playing" || !state.currentCard || !gameRef) return;
   if (action === "pass" && state.passesLeft <= 0) return;
 
   const pts = state.currentCard.pts || 1;
@@ -418,7 +447,7 @@ export function handleAction(action) {
   if (action === "correct") {
     if (state.activeTeam === "A") updates.scoreA = state.scoreA + pts;
     else updates.scoreB = state.scoreB + pts;
-    knownRef.child(state.currentCard.word).set(true);
+    if (knownRef) knownRef.child(state.currentCard.word).set(true);
   } else if (action === "taboo") {
     if (state.activeTeam === "A") updates.scoreA = state.scoreA - 1;
     else updates.scoreB = state.scoreB - 1;
@@ -454,13 +483,12 @@ export function renderTaboo() {
   const root = document.getElementById("tabooApp");
   const rejoinOverlay = document.getElementById("rejoinOverlay");
 
-  // Eğer kullanıcı Tabu ekranında değilse rejoin penceresini gizle ve çık
   if (!root || root.classList.contains("hidden")) {
     if (rejoinOverlay) rejoinOverlay.classList.add("hidden");
     return;
   }
 
-  const myId = getMyId();
+  const uid = currentUid();
   const inLobby = state.phase === "lobby";
   document.getElementById("lobbyView").classList.toggle("hidden", !inLobby);
   document.getElementById("gameView").classList.toggle("hidden", inLobby);
@@ -517,11 +545,11 @@ export function renderTaboo() {
       <li class="flex items-center justify-between gap-2 rounded-xl bg-cream-low px-3 py-2 border border-ink/10">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 rounded-full ${colorClass} text-white flex items-center justify-center font-headline text-xs font-bold shrink-0">${getInitials(p.name)}</div>
-          <span class="font-bold text-sm truncate">${p.name}${p.id === myId ? " (You)" : ""}</span>
+          <span class="font-bold text-sm truncate">${p.name}${p.id === uid ? " (You)" : ""}</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           ${p.id === hostId ? `<span class="rounded-full bg-amber-pop text-ink px-2.5 py-0.5 text-[11px] font-bold">Host</span>` : `<span class="text-xs font-bold text-teal-pop">Ready</span>`}
-          ${isHost && p.id !== myId ? `<button onclick="kickPlayer('${p.id}')" class="text-xs font-bold text-ink-muted hover:text-crimson">✕</button>` : ""}
+          ${isHost && p.id !== uid ? `<button onclick="kickPlayer('${p.id}')" class="text-xs font-bold text-ink-muted hover:text-crimson">✕</button>` : ""}
         </div>
       </li>
     `).join("");
@@ -541,7 +569,7 @@ export function renderTaboo() {
     return;
   }
 
-  const me = state.players[myId];
+  const me = state.players[uid];
   const needsRejoin = !me;
   if (rejoinOverlay) rejoinOverlay.classList.toggle("hidden", !needsRejoin);
 
@@ -620,7 +648,7 @@ export function renderTaboo() {
     nextBtn.innerText = "Back to Lobby";
     logBox.classList.toggle("hidden", state.roundLog.length === 0);
   } else if (state.phase === "round_over") {
-    const upName = upcomingDescriber ? (upcomingDescriber.id === myId ? `YOU (${upcomingDescriber.name})` : upcomingDescriber.name) : "-";
+    const upName = upcomingDescriber ? (upcomingDescriber.id === uid ? `YOU (${upcomingDescriber.name})` : upcomingDescriber.name) : "-";
     turnSubEl.innerText = "Up Next to Describe";
     bigNameEl.innerText = upName;
     document.getElementById("mainWord").innerText = "TIME'S UP!";
@@ -628,7 +656,7 @@ export function renderTaboo() {
     nextBtn.innerText = `Start ${teamName}'s Round`;
     logBox.classList.toggle("hidden", state.roundLog.length === 0);
   } else if (state.phase === "paused") {
-    const descName = describer ? (describer.id === myId ? `YOU (${describer.name})` : describer.name) : "-";
+    const descName = describer ? (describer.id === uid ? `YOU (${describer.name})` : describer.name) : "-";
     turnSubEl.innerText = "Paused — Describing";
     bigNameEl.innerText = descName;
     document.getElementById("mainWord").innerText = "GAME PAUSED";
@@ -636,7 +664,7 @@ export function renderTaboo() {
     logBox.classList.add("hidden");
   } else if (state.phase === "playing" && state.currentCard) {
     logBox.classList.add("hidden");
-    const isDescriber = myId === state.currentDescriberId;
+    const isDescriber = uid === state.currentDescriberId;
     const isSameTeam = me && me.team === state.activeTeam;
     const pts = state.currentCard.pts || 1;
     const descName = describer ? (isDescriber ? `YOU (${describer.name})` : describer.name) : "-";
@@ -706,7 +734,7 @@ export function renderTaboo() {
       }
 
       return `<li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${rowStyle}">
-        <span class="truncate font-semibold">${p.name}${p.id === myId ? " (You)" : ""}</span>
+        <span class="truncate font-semibold">${p.name}${p.id === uid ? " (You)" : ""}</span>
         ${badgeHtml}
       </li>`;
     }).join("");

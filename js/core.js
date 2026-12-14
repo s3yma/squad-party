@@ -24,16 +24,39 @@ export function getMyId() {
   return id;
 }
 
+export function setMyId(newId) {
+  if (newId) {
+    sessionStorage.setItem("squadparty_uid", newId);
+  }
+}
+
+export function getAudio() {
+  if (!soundEnabled) return null;
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  } catch (e) {
+    return null;
+  }
+}
+
 export function playSound(type) {
   if (!soundEnabled) return;
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    const ctx = getAudio();
+    if (!ctx) return;
 
-    const now = audioCtx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    const now = ctx.currentTime;
     if (type === "tick") {
       osc.frequency.setValueAtTime(880, now);
       gain.gain.setValueAtTime(0.06, now);
@@ -135,5 +158,5 @@ export function initCore({ showBackBtn = true } = {}) {
   window.copyInviteLink = copyInviteLink;
   window.toggleSound = toggleSound;
 
-  return { db, getMyId, playSound };
+  return { db, getMyId, setMyId, getAudio, playSound };
 }

@@ -36,6 +36,12 @@ let bState = {
   roundEndTime: 0
 };
 
+function triggerSound(type) {
+  if (typeof playSound === "function") {
+    playSound(type);
+  }
+}
+
 export function initBlindGame(deps) {
   db = deps.db;
   getMyId = deps.getMyId;
@@ -153,7 +159,7 @@ function syncBlindTimer() {
     }
     if (left > 0 && left <= 5 && left !== lastTickSec) {
       lastTickSec = left;
-      playSound("tick");
+      triggerSound("tick");
     }
     if (left <= 0 && amIHost() && bState.phase === "drawing") {
       clearInterval(localTimer);
@@ -341,7 +347,7 @@ export function submitBlindDrawing(silent = false) {
   if (!canvas) ensureCanvasSetup();
   if (!canvas) return;
   const dataUrl = canvas.toDataURL("image/png");
-  if (!silent) playSound("correct");
+  if (!silent) triggerSound("correct");
 
   db.ref("blind_game/drawings/" + myId).set(dataUrl).then(() => {
     const activeDrawers = getPlayers().filter(p => p.active !== false && p.id !== bState.currentDescriberId);
@@ -354,7 +360,7 @@ export function submitBlindDrawing(silent = false) {
 
 export function openBlindGallery() {
   if (!amIHost()) return;
-  playSound("end");
+  triggerSound("end");
   blindRef.update({ phase: "voting" });
 }
 
@@ -363,7 +369,7 @@ export function pickBlindWinner(drawerId) {
   if (myId !== bState.currentDescriberId && !amIHost()) return;
   if (bState.winnerId) return;
 
-  playSound("correct");
+  triggerSound("correct");
   const winner = bState.players[drawerId];
   const newScore = (winner?.score || 0) + 1;
 
